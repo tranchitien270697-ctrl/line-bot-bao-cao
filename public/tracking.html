@@ -214,6 +214,41 @@
   .result-card .rc-sub{font-size:13px; color:var(--muted); margin-bottom:14px;}
 
   ::-webkit-scrollbar{width:0; height:0;}
+
+  /* ===== GIAO DIEN MOI 2027 ===== */
+  :root{ --bg:#0E1117; --surface:#171B24; --line:#242A36; --line-soft:#1D222C; --muted:#8A93A6; }
+  body{ background:radial-gradient(1200px 500px at 50% -120px, #1b2433 0%, var(--bg) 60%) fixed; letter-spacing:.1px; }
+  .chips-bar{display:flex; align-items:center; justify-content:center; gap:6px; padding:12px 16px 0; flex-wrap:wrap;}
+  .chip{display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:999px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.07); font-size:11px; color:var(--muted);}
+  .chip.brand{color:var(--text); font-weight:700; background:rgba(52,211,153,.10); border-color:rgba(52,211,153,.25);}
+  .hero-giao{margin:14px 20px 10px; padding:20px 20px; border-radius:24px; cursor:pointer; position:relative; overflow:hidden;
+    background:linear-gradient(135deg,#FFB347 0%,#F5A623 45%,#E0800F 100%); color:#1A1400; box-shadow:0 14px 34px rgba(245,166,35,.30);}
+  .hero-giao:before{content:''; position:absolute; right:-40px; top:-40px; width:170px; height:170px; border-radius:50%; background:rgba(255,255,255,.18);}
+  .hero-giao:after{content:''; position:absolute; right:30px; bottom:-60px; width:130px; height:130px; border-radius:50%; background:rgba(255,255,255,.10);}
+  .hero-giao .row{display:flex; align-items:center; gap:14px; position:relative; z-index:1;}
+  .hero-giao .ico{width:58px; height:58px; border-radius:18px; background:rgba(255,255,255,.35); display:flex; align-items:center; justify-content:center; font-size:32px;}
+  .hero-giao h2{margin:0; font-family:'Space Grotesk',sans-serif; font-size:24px; font-weight:800; letter-spacing:.3px;}
+  .hero-giao p{margin:3px 0 0; font-size:13px; opacity:.78;}
+  .hero-giao .go{margin-left:auto; width:38px; height:38px; border-radius:50%; background:#1A1400; color:#FFB347; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800;}
+  .quick-row{display:flex; gap:10px; padding:0 20px 6px;}
+  .quick{flex:1; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 6px; text-align:center; cursor:pointer;}
+  .quick:active{transform:scale(.97); background:var(--line-soft);}
+  .quick .qi{font-size:20px; display:block; margin-bottom:4px;}
+  .quick .qt{font-size:12px; font-weight:600; color:var(--text);}
+  .sec-title{display:flex; align-items:center; gap:8px; padding:20px 22px 8px; font-size:11px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted);}
+  .sec-title:after{content:''; flex:1; height:1px; background:var(--line);}
+  .tile-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:0 20px;}
+  .tile{background:linear-gradient(160deg,var(--surface),#131720); border:1px solid var(--line); border-radius:20px; padding:16px 14px 14px; cursor:pointer; min-height:112px; display:flex; flex-direction:column; box-shadow:0 6px 18px rgba(0,0,0,.25);}
+  .tile:active{transform:scale(.97);}
+  .tile .ti{width:42px; height:42px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:21px; margin-bottom:10px;}
+  .tile .tn{font-size:14px; font-weight:700; color:var(--text); line-height:1.25;}
+  .tile .td{font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.35;}
+  .tile.wide{grid-column:1 / -1; min-height:0; flex-direction:row; align-items:center; gap:14px; padding:14px;}
+  .tile.wide .ti{margin-bottom:0; flex-shrink:0;}
+  .ti.g{background:rgba(52,211,153,.14);} .ti.b{background:rgba(91,155,255,.14);} .ti.a{background:rgba(245,166,35,.16);} .ti.r{background:rgba(251,106,93,.14);} .ti.p{background:rgba(167,139,250,.16);}
+  .role-card{border-radius:20px; padding:16px 16px; box-shadow:0 6px 18px rgba(0,0,0,.22);}
+  .stat-card{border-radius:18px; background:linear-gradient(160deg,var(--surface),#131720);}
+  #app > .home-stats{padding:0 20px;}
 </style>
 </head>
 <body>
@@ -314,21 +349,23 @@
     stopTimers();
     view = 'home';
     render(`
-      <div class="mini-info-bar" style="display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 20px 0; font-size:10px; color:var(--muted); flex-wrap:wrap;">
-        <span>🌤️ <span id="cardWeather">…</span></span>
-        <span>·</span>
-        <span>📅 <span id="cardSolar">…</span></span>
-        <span>·</span>
-        <span>🏮 <span id="cardLunar">…</span></span>
-        <span>·</span>
-        <span style="font-weight:700; color:var(--text); font-size:12px;">Bách Hóa Xanh Kế Sách</span>
+      <div class="chips-bar">
+        <span class="chip">🌤️ <span id="cardWeather">…</span></span>
+        <span class="chip">📅 <span id="cardSolar">…</span></span>
+        <span class="chip">🏮 <span id="cardLunar">…</span></span>
+        <span class="chip brand">Bách Hóa Xanh Kế Sách</span>
       </div>
-      <div style="padding:12px 20px 2px;">
-        <div id="go-vehicle" style="display:flex; align-items:center; gap:14px; padding:18px 18px; border-radius:18px; background:linear-gradient(135deg,#F5A623,#E0800F); color:#1A1400; cursor:pointer; box-shadow:0 6px 18px rgba(245,166,35,.28);">
-          <div style="font-size:38px; line-height:1;">🛵</div>
-          <div style="flex:1;"><div style="font-size:21px; font-weight:800; letter-spacing:.2px;">GIAO HÀNG</div><div style="font-size:13px; opacity:.8; margin-top:2px;">Bấm vào là giao ngay · ghi đơn, bill, vị trí</div></div>
-          <div style="font-size:26px; font-weight:800;">›</div>
+      <div class="hero-giao" id="go-vehicle">
+        <div class="row">
+          <div class="ico">🛵</div>
+          <div><h2>GIAO HÀNG</h2><p>Chạm là giao · ghi đơn, bill, vị trí</p></div>
+          <div class="go">›</div>
         </div>
+      </div>
+      <div class="quick-row">
+        <div class="quick" id="q-now"><span class="qi">⚡</span><span class="qt">Giao ngay</span></div>
+        <div class="quick" id="q-today"><span class="qi">📦</span><span class="qt">Đơn hôm nay</span></div>
+        <div class="quick" id="q-lookup"><span class="qi">🔍</span><span class="qt">Tra khách</span></div>
       </div>
       <div class="home-stats" style="margin-top:10px;">
           <div class="stat-card" style="padding:16px; text-align:center;">
@@ -358,34 +395,33 @@
       
       <div id="freshHealthHomeWrap" style="padding:0 20px 14px;"></div>
       <div id="industryHealthHomeWrap" style="padding:0 20px 14px;"></div>
-      <div class="role-list">
-        <div class="role-card manager" id="go-revenue">
-          <div class="dot">📊</div>
-          <div class="txt"><strong>Doanh thu</strong><span>Xem báo cáo doanh thu theo tháng</span></div>
-        </div>
-        <div class="role-card manager" id="go-loss-fresh">
-          <div class="dot">🥬</div>
-          <div class="txt"><strong>Mất Mát Kiểm Kê Fresh</strong><span>Theo dõi hao hụt hàng tươi sống</span></div>
-        </div>
-        <div class="role-card manager" id="go-fresh-health">
-          <div class="dot">📊</div>
-          <div class="txt"><strong>Sức khỏe FRESH</strong><span>Doanh thu & sản lượng dự kiến theo ngành</span></div>
-        </div>
-        <div class="role-card manager" id="go-industry-health">
-          <div class="dot">📈</div>
-          <div class="txt"><strong>Sức khỏe ngành hàng</strong><span>Toàn bộ ngành, dự kiến tháng so tháng trước</span></div>
-        </div>
-        <div class="role-card manager" id="go-loss-fmcg">
-          <div class="dot">📦</div>
-          <div class="txt"><strong>Mất Mát Kiểm Kê FMCG</strong><span>Theo dõi hao hụt hàng tiêu dùng nhanh</span></div>
-        </div>
-        <div class="role-card lookup" id="go-attendance">
-          <div class="dot">🕐</div>
-          <div class="txt"><strong>Giờ Công Nhân Viên</strong><span>Danh sách nhân viên siêu thị</span></div>
-        </div>
+      <div class="sec-title">Doanh thu & hiệu quả</div>
+      <div class="tile-grid">
+        <div class="tile wide" id="go-revenue"><div class="ti g">📊</div><div><div class="tn">Doanh thu</div><div class="td">Báo cáo theo ngày, theo tháng, mục tiêu năm</div></div></div>
+        <div class="tile" id="go-industry-health"><div class="ti b">📈</div><div class="tn">Sức khỏe ngành hàng</div><div class="td">Dự kiến tháng so tháng trước</div></div>
+        <div class="tile" id="go-fresh-health"><div class="ti g">🥗</div><div class="tn">Sức khỏe FRESH</div><div class="td">Doanh thu & sản lượng theo ngành</div></div>
       </div>
+      <div class="sec-title">Hao hụt</div>
+      <div class="tile-grid">
+        <div class="tile" id="go-loss-fresh"><div class="ti r">🥬</div><div class="tn">Mất mát Fresh</div><div class="td">Hao hụt hàng tươi sống</div></div>
+        <div class="tile" id="go-loss-fmcg"><div class="ti a">📦</div><div class="tn">Mất mát FMCG</div><div class="td">Hao hụt hàng tiêu dùng nhanh</div></div>
+      </div>
+      <div class="sec-title">Nhân sự</div>
+      <div class="tile-grid">
+        <div class="tile wide" id="go-attendance"><div class="ti p">🕐</div><div><div class="tn">Giờ công nhân viên</div><div class="td">Giờ công và ngày công trong tháng</div></div></div>
+      </div>
+      <div style="height:24px;"></div>
     `);
     document.getElementById('go-vehicle').onclick = () => screenVehicleHub();
+    document.getElementById('q-now').onclick = () => {
+      const nm = getLocal('driver-name');
+      if(!nm){ screenDriverSetup(); return; }
+      driverName = nm; delivering = false;
+      screenDriverActive();
+      setTimeout(() => { const b = document.getElementById('godeliver'); if(b) b.click(); }, 50);
+    };
+    document.getElementById('q-today').onclick = () => screenTodayOrders();
+    document.getElementById('q-lookup').onclick = () => screenLookup();
     document.getElementById('go-revenue').onclick = () => screenRevenue();
     document.getElementById('go-loss-fresh').onclick = () => screenLossHome('fresh');
     document.getElementById('go-loss-fmcg').onclick = () => screenLossHome('fmcg');
