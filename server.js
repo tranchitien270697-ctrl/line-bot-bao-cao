@@ -31,8 +31,26 @@ try {
   }
 } catch (e) { console.error('tracking speed load error', e); }
 
+const zlibT = require('zlib');
+let __trackCache = null;
 app.get('/tracking', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'tracking.html'));
+  try {
+    const fp = path.join(__dirname, 'public', 'tracking.html');
+    const st = require('fs').statSync(fp);
+    if (!__trackCache || __trackCache.m !== st.mtimeMs) {
+      const raw = require('fs').readFileSync(fp);
+      __trackCache = { m: st.mtimeMs, raw, gz: zlibT.gzipSync(raw, { level: 9 }) };
+    }
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'no-cache');
+    if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      res.set('Content-Encoding', 'gzip');
+      return res.send(__trackCache.gz);
+    }
+    return res.send(__trackCache.raw);
+  } catch (e) {
+    return res.sendFile(path.join(__dirname, 'public', 'tracking.html'));
+  }
 });
 
 function slugifyDriver(s) {
