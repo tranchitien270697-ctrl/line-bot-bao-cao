@@ -1208,19 +1208,48 @@
     const wrap = document.getElementById('empList');
     if(!wrap) return;
     wrap.innerHTML = '<p class="empty5">Đang tải…</p>';
-    const r = await apiGet('/api/hours?month=' + month);
-    const list = r.ok ? r.data : [];
-    if(!list.length){
-      wrap.innerHTML = '<p class="empty5">Chưa có dữ liệu giờ công tháng này.</p>';
-      return;
-    }
-    list.sort(function(a,b){ return b.totalHours - a.totalHours; });
-    const tot = list.reduce(function(sum,e){ return sum+Number(e.totalHours||0); },0);
-    const mx = list[0].totalHours || 1;
-    const rows = list.map(function(e,i){
-      return lrow({name:esc(e.name), val:Number(e.totalHours).toLocaleString('vi-VN')+'h', sub:e.days+' ngày công', right:'TB '+(e.days?(e.totalHours/e.days).toFixed(1):'0')+'h/ngày', pct:e.totalHours/mx*100});
-    }).join('');
-    wrap.innerHTML = '<div class="stat2"><div class="st"><div class="l">Tổng giờ công</div><div class="v">'+Math.round(tot).toLocaleString('vi-VN')+'h</div></div><div class="st"><div class="l">Số nhân viên</div><div class="v">'+list.length+'</div></div></div>'+rows+'<div style="height:24px"></div>';
+    const vn = new Date(Date.now()+7*3600*1000), todayS = vn.toISOString().slice(0,10), curM = todayS.slice(0,7);
+    let py = Number(month.slice(0,4)), pm = Number(month.slice(5,7))-1; if(pm<1){ pm=12; py--; }
+    const prevM = py+'-'+String(pm).padStart(2,'0');
+    const [r, rp] = await Promise.all([apiGet('/api/hours?month=' + month), apiGet('/api/hours?month=' + prevM)]);
+    const list = (r.ok ? r.data : []).slice();
+    const plist = rp.ok ? rp.data : [];
+    if(!list.length){ wrap.innerHTML = '<p class="empty5">Chưa có dữ liệu giờ công tháng này.</p>'; return; }
+    const dim = new Date(Date.UTC(Number(month.slice(0,4)), Number(month.slice(5,7)), 0)).getUTCDate();
+    const pdim = new Date(Date.UTC(py, pm, 0)).getUTCDate();
+    const isCur = month === curM;
+    const elapsed = isCur ? Math.max(1, Number(todayS.slice(8,10)) - 1) : dim;
+    const H = function(e){ return Number(e.totalHours)||0; };
+    const sum = function(a, f){ return a.reduce(function(t,e){ return t + f(e); },0); };
+    const tot = sum(list,H), totDays = sum(list,function(e){ return Number(e.days)||0; });
+    const ptot = sum(plist,H), ptotDays = sum(plist,function(e){ return Number(e.days)||0; });
+    const perDay = tot/elapsed, pperDay = ptot/pdim;
+    const proj = perDay*dim;
+    const pct = pperDay>0 ? (perDay/pperDay-1)*100 : null;
+    const pmap = {}; plist.forEach(function(e){ pmap[e.name] = e; });
+    list.sort(function(a,b){ return H(b)-H(a); });
+    const mx = H(list[0]) || 1;
+    const avgShift = totDays>0 ? tot/totDays : 0, pavgShift = ptotDays>0 ? ptot/ptotDays : 0;
+    const full = list.filter(function(e){ return (Number(e.days)||0) >= Math.max(3, elapsed*0.5); });
+    const part = list.filter(function(e){ return full.indexOf(e) < 0; });
+    const row = function(e){
+      const d = Number(e.days)||0, h = H(e), tb = d ? h/d : 0, pe = pmap[e.name];
+      let sub = d+' ngày công · TB '+tb.toFixed(1)+'h/ngày';
+      let right = '';
+      if(pe && Number(pe.days)>0){ const ptb = Number(pe.totalHours)/Number(pe.days); const dd = tb-ptb; right = Math.abs(dd)<0.2 ? '<span class="pill n">= T trước</span>' : '<span class="pill '+(dd>0?'w':'n')+'">'+(dd>0?'+':'−')+Math.abs(dd).toFixed(1)+'h/ngày</span>'; }
+      else right = '<span class="pill n">Mới</span>';
+      const long = tb >= 10;
+      return lrow({name:esc(e.name), val:(Math.round(h*10)/10).toLocaleString('vi-VN')+'h', sub:sub, right:right, al:long, pct:h/mx*100, color:long?'linear-gradient(90deg,#ff9f0a,#ffcc66)':null});
+    };
+    const projLine = isCur ? '<span>Dự kiến cả tháng ~'+Math.round(proj).toLocaleString('vi-VN')+'h</span>' : '<span>T trước '+Math.round(ptot).toLocaleString('vi-VN')+'h</span>';
+    const pill = pct===null ? '' : '<span class="pill '+(pct>0?'w':'u')+'">'+(pct>0?'▲ +':'▼ ')+Math.abs(pct).toFixed(0)+'% giờ/ngày</span>';
+    wrap.innerHTML =
+      hero5(isCur?'Tổng giờ công đến hết ngày '+elapsed:'Tổng giờ công cả tháng', Math.round(tot).toLocaleString('vi-VN')+'h', pill+projLine)+
+      '<div class="stat2"><div class="st"><div class="l">Nhân viên</div><div class="v">'+list.length+'</div></div><div class="st"><div class="l">Giờ TB mỗi ngày (cả shop)</div><div class="v">'+perDay.toFixed(0)+'h</div><div class="l">T trước '+pperDay.toFixed(0)+'h</div></div></div>'+
+      '<div class="stat2"><div class="st"><div class="l">TB mỗi ca</div><div class="v">'+avgShift.toFixed(1)+'h</div><div class="l">T trước '+(pavgShift?pavgShift.toFixed(1):'—')+'h</div></div><div class="st"><div class="l">Tổng ngày công</div><div class="v">'+totDays+'</div><div class="l">T trước '+ptotDays+'</div></div></div>'+
+      '<div class="sec5"><span>Nhân viên chính</span><span class="pill n">'+full.length+' người</span></div>'+full.map(row).join('')+
+      (part.length ? '<div class="sec5" style="margin-top:14px"><span>Làm ít ngày / thời vụ</span><span class="pill n">'+part.length+' người</span></div>'+part.map(row).join('') : '')+
+      '<p class="settings-note" style="margin:8px 16px 24px">Thanh cam = TB từ 10h/ngày trở lên. Pill bên phải so TB giờ/ngày với tháng trước.</p>';
   }
 
   function fmtVND(n){ return new Intl.NumberFormat('vi-VN').format(Math.round(n)) + ' D'; }
