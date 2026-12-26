@@ -615,7 +615,7 @@
         <div class="sq" id="go-fresh-health"><div class="si g">🥗</div><div class="sn">Fresh</div></div>
         <div class="sq" id="go-loss"><div class="si r">🗑️</div><div class="sn">Hao hụt</div></div>
         <div class="sq" id="go-attendance"><div class="si p">🕐</div><div class="sn">Giờ công</div></div>
-        <div class="sq" id="go-gifts"><div class="si a">🎁</div><div class="sn">Hàng tặng 0đ</div></div>
+        <div class="sq" id="go-gifts"><div class="si a">🎁</div><div class="sn">Hàng tặng</div></div>
       </div>
       <div style="height:24px;"></div>
     `);
@@ -640,7 +640,7 @@
     document.getElementById('go-fresh-health').onclick = () => screenFreshHealth();
     document.getElementById('go-industry-health').onclick = () => screenIndustryHealth();
     document.getElementById('go-attendance').onclick = () => screenEmployees();
-    document.getElementById('go-gifts').onclick = () => screenGifts();
+    document.getElementById('go-gifts').onclick = () => screenGifts('gift');
     function paintKpi(rev, bills){
       try {
         if(rev){
@@ -1240,43 +1240,54 @@
     loadHoursForMonth(defaultMonth);
   }
 
-  async function screenGifts(){
+  async function screenGifts(mode){
+    mode = mode || 'gift';
     stopTimers(); view = 'gifts';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
-      ${pageHead('Hàng tặng 0đ','Sản phẩm bán 0đ / 1đ để kiểm soát')}
+      ${pageHead('Hàng tặng','Kiểm soát hàng tặng và giảm giá sâu')}
+      <div class="chiprow" id="giftTabs"><button class="mchip ${mode==='gift'?'on':''}" data-m="gift">Tặng 0–1đ</button><button class="mchip ${mode==='deep'?'on':''}" data-m="deep">Giảm sâu từ 50%</button></div>
       <div id="giftBody"><p class="empty5">Đang tải…</p></div>
     `);
     document.getElementById('back').onclick = screenHome;
+    document.querySelectorAll('#giftTabs [data-m]').forEach(function(b){ b.onclick = function(){ screenGifts(b.dataset.m); }; });
     const box = document.getElementById('giftBody');
     let g = null;
     try { g = await fetch(API + '/api/gifts', {cache:'no-store'}).then(function(r){ return r.json(); }); } catch(e) {}
-    const days = (g && g.days) ? g.days.slice().sort(function(a,b){ return b.date.localeCompare(a.date); }) : [];
-    if(!days.length){ box.innerHTML = '<p class="empty5">Chưa có hàng tặng nào được ghi nhận.</p>'; return; }
-    const tq = days.reduce(function(s,d){ return s + d.qty; },0);
-    const byP = {};
-    days.forEach(function(d){ d.items.forEach(function(it){ const a = byP[it.n] || (byP[it.n] = {n:it.n, u:it.u, q:0, days:{}}); a.q += it.q; a.days[d.date] = 1; }); });
-    const prods = Object.keys(byP).map(function(k){ return byP[k]; }).sort(function(a,b){ return b.q-a.q; });
-    const mxP = prods[0].q || 1, mxD = Math.max.apply(null, days.map(function(d){ return d.qty; }).concat([1]));
+    const src = mode==='deep' ? (g && g.deep) : g;
+    const days = (src && src.days) ? src.days.slice().sort(function(a,b){ return b.date.localeCompare(a.date); }) : [];
+    if(!days.length){ box.innerHTML = '<p class="empty5">Chưa ghi nhận dòng nào.</p>'; return; }
     const fq = function(v){ return (Math.round(v*10)/10).toLocaleString('vi-VN'); };
-    const prodRows = prods.map(function(a){ return lrow({name:esc(a.n), val:fq(a.q)+' '+esc(a.u), sub:Object.keys(a.days).length+' ngày có tặng', pct:a.q/mxP*100, color:'linear-gradient(90deg,#ff9f0a,#ffcc66)'}); }).join('');
-    const dayRows = days.map(function(d, i){ return lrow({tap:true, attr:'data-gd="'+i+'"', name:'Ngày '+fmtDayLabel(d.date)+' <span style="color:var(--muted);font-weight:400">›</span>', val:fq(d.qty)+' SP', sub:d.items.length+' dòng · bấm xem chi tiết', pct:d.qty/mxD*100, color:'linear-gradient(90deg,#ff9f0a,#ffcc66)'}); }).join('');
+    const fk = function(v){ return Math.round(v/1e3).toLocaleString('vi-VN')+'k'; };
+    const deep = mode==='deep';
+    const tq = days.reduce(function(s,d){ return s + d.qty; },0);
+    const tdisc = days.reduce(function(s,d){ return s + (d.disc||0); },0);
+    const byP = {};
+    days.forEach(function(d){ d.items.forEach(function(it){ const a = byP[it.n] || (byP[it.n] = {n:it.n, u:it.u, q:0, k:0, days:{}}); a.q += it.q; a.k += (it.k||0); a.days[d.date] = 1; }); });
+    const prods = Object.keys(byP).map(function(k){ return byP[k]; }).sort(function(a,b){ return deep ? b.k-a.k : b.q-a.q; });
+    const top = deep ? prods.slice(0,30) : prods;
+    const mxP = Math.max.apply(null, top.map(function(a){ return deep ? a.k : a.q; }).concat([1]));
+    const mxD = Math.max.apply(null, days.map(function(d){ return deep ? d.disc : d.qty; }).concat([1]));
+    const prodRows = top.map(function(a){ return lrow({name:esc(a.n), val:deep ? fk(a.k) : fq(a.q)+' '+esc(a.u), sub:deep ? fq(a.q)+' '+esc(a.u)+' · '+Object.keys(a.days).length+' ngày' : Object.keys(a.days).length+' ngày có tặng', pct:(deep?a.k:a.q)/mxP*100, color:'linear-gradient(90deg,#ff9f0a,#ffcc66)'}); }).join('');
+    const dayRows = days.map(function(d, i){ return lrow({tap:true, attr:'data-gd="'+i+'"', name:'Ngày '+fmtDayLabel(d.date)+' <span style="color:var(--muted);font-weight:400">›</span>', val:deep ? fk(d.disc) : fq(d.qty)+' SP', sub:deep ? fq(d.qty)+' sp · '+d.items.length+' dòng · bấm xem' : d.items.length+' dòng · bấm xem chi tiết', pct:(deep?d.disc:d.qty)/mxD*100, color:'linear-gradient(90deg,#ff9f0a,#ffcc66)'}); }).join('');
     box.innerHTML =
-      hero5('Tổng số lượng đã tặng tháng này', fq(tq), '<span class="pill w">'+prods.length+' sản phẩm</span><span>'+days.length+' ngày có tặng</span>')+
-      '<div class="sec5"><span>Theo sản phẩm</span></div>'+prodRows+
+      (deep ? hero5('Tiền giảm giá khuyến mãi (từ 50%)', fk(tdisc), '<span class="pill w">'+fq(tq)+' sản phẩm</span><span>'+prods.length+' mặt hàng</span>')
+            : hero5('Tổng số lượng đã tặng tháng này', fq(tq), '<span class="pill w">'+prods.length+' sản phẩm</span><span>'+days.length+' ngày có tặng</span>'))+
+      '<div class="sec5"><span>'+(deep?'Mặt hàng giảm nhiều nhất (top 30)':'Theo sản phẩm')+'</span></div>'+prodRows+
       '<div class="sec5" style="margin-top:14px"><span>Theo ngày</span></div><div id="giftDays">'+dayRows+'</div>'+
-      '<p class="settings-note" style="margin:8px 16px 24px">Tính các dòng bán có thành tiền từ 0 đến 100đ/đơn vị (hàng tặng thường ghi 1đ). Cập nhật theo file doanh thu hằng ngày ('+esc(g.updated||'')+').</p>';
+      '<p class="settings-note" style="margin:8px 16px 24px">'+(deep?'Dòng bán có khuyến mãi giảm từ 50% giá trước giảm. Vẫn có thu tiền nên không phải tặng, nhưng cần kiểm soát giá.':'Dòng bán có thành tiền từ 0 đến 100đ/đơn vị (hàng tặng thường ghi 1đ).')+' Cập nhật theo file doanh thu ('+esc((g&&g.updated)||'')+').</p>';
     box.querySelectorAll('[data-gd]').forEach(function(el){
       el.onclick = function(){
         const d = days[Number(el.dataset.gd)];
+        const items = d.items.slice().sort(function(a,b){ return deep ? (b.k||0)-(a.k||0) : b.q-a.q; });
         render(`
-          <div class="back-row"><button class="back-btn" id="back">← Hàng tặng 0đ</button></div>
-          ${pageHead('Ngày '+fmtDayLabel(d.date),'Sản phẩm tặng trong ngày')}
-          ${hero5('Tổng số lượng tặng', fq(d.qty), '<span>'+d.items.length+' dòng</span>')}
-          ${d.items.map(function(it){ return lrow({name:esc(it.n), val:fq(it.q)+' '+esc(it.u), sub:esc(it.ind||'')+' · thu '+Math.round(it.a)+'đ', pct:100, color:'linear-gradient(90deg,#ff9f0a,#ffcc66)'}); }).join('')}
+          <div class="back-row"><button class="back-btn" id="back">← ${deep?'Giảm sâu':'Hàng tặng'}</button></div>
+          ${pageHead('Ngày '+fmtDayLabel(d.date), deep?'Mặt hàng giảm sâu trong ngày':'Sản phẩm tặng trong ngày')}
+          ${deep ? hero5('Tiền giảm giá', fk(d.disc), '<span>'+fq(d.qty)+' sp · '+d.items.length+' dòng</span>') : hero5('Tổng số lượng tặng', fq(d.qty), '<span>'+d.items.length+' dòng</span>')}
+          ${items.map(function(it){ return lrow({name:esc(it.n), val:fq(it.q)+' '+esc(it.u), sub:deep ? 'Giảm '+it.p+'% · thu '+fk(it.a)+' · giảm '+fk(it.k) : esc(it.ind||'')+' · thu '+Math.round(it.a)+'đ', right:deep?'<span class="pill '+(it.p>=60?'d':'w')+'">-'+it.p+'%</span>':'', pct:100, color:'linear-gradient(90deg,#ff9f0a,#ffcc66)'}); }).join('')}
           <div style="height:24px"></div>
         `);
-        document.getElementById('back').onclick = screenGifts;
+        document.getElementById('back').onclick = function(){ screenGifts(mode); };
       };
     });
   }
