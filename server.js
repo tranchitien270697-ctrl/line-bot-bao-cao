@@ -15,6 +15,44 @@ const app = express();
 const fs = require('fs');
 const path = require('path');
 app.use(express.json({ limit: '15mb' }));
+
+// --- Tăng tốc API đọc: nén gzip + cache ngắn (60s) cho dữ liệu báo cáo ---
+const __zlib = require('zlib');
+const __apiCache = new Map();
+const __CACHEABLE = /^\/api\/(revenue|revenue-industries|bills|hours|loss|nhomhang-fresh|product888|mooncake|employees|gifts)(\/|\?|$)/;
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || !req.path.startsWith('/api/')) return next();
+  const key = req.originalUrl;
+  const can = __CACHEABLE.test(req.originalUrl);
+  const wantGz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  if (can) {
+    const c = __apiCache.get(key);
+    if (c && Date.now() - c.t < 60000) {
+      res.set('Content-Type', 'application/json; charset=utf-8');
+      res.set('Cache-Control', 'no-cache');
+      if (wantGz) { res.set('Content-Encoding', 'gzip'); res.set('Vary', 'Accept-Encoding'); return res.end(c.gz); }
+      return res.end(c.raw);
+    }
+  }
+  const origSend = res.send.bind(res);
+  res.send = function (body) {
+    try {
+      if (res.statusCode === 200 && (typeof body === 'string' || Buffer.isBuffer(body)) && !res.getHeader('Content-Encoding')) {
+        const raw = Buffer.isBuffer(body) ? body : Buffer.from(body, 'utf8');
+        const type = String(res.getHeader('Content-Type') || '');
+        if (/json/.test(type) && raw.length > 1024) {
+          const gz = __zlib.gzipSync(raw, { level: 6 });
+          if (can) { __apiCache.set(key, { t: Date.now(), raw, gz }); if (__apiCache.size > 200) __apiCache.delete(__apiCache.keys().next().value); }
+          if (wantGz) { res.set('Content-Encoding', 'gzip'); res.set('Vary', 'Accept-Encoding'); return origSend(gz); }
+        } else if (can && /json/.test(type)) {
+          __apiCache.set(key, { t: Date.now(), raw, gz: __zlib.gzipSync(raw) });
+        }
+      }
+    } catch (e) {}
+    return origSend(body);
+  };
+  next();
+});
 const client = new lineBotSdk.Client(lineConfig);
 app.use('/tmp', express.static(path.join(__dirname, 'public', 'tmp')));
 
