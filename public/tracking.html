@@ -2498,97 +2498,128 @@ async function screenManagerCustomers(){
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
       <div class="screen">
         <div class="landing-hero" style="padding-left:0;padding-right:0;">
-          <h1>Tra cứu khách hàng</h1>
-          <p>Nhập số điện thoại khách để xem vị trí nhà và chỉ đường từ siêu thị.</p>
+          <h1>🔍 Tra khách</h1>
+          <p>Gõ tên hoặc số điện thoại (thiếu số cũng được) — chạm vào khách để xem.</p>
         </div>
-        <label class="field-label" for="phone">Số điện thoại khách</label>
-        <input type="tel" id="phone" placeholder="VD: 0909 123 456">
-        <div class="btn-row">
-          <button class="btn btn-primary" id="search">Tìm khách hàng</button>
-        </div>
+        <input type="text" id="q" inputmode="text" autocomplete="off" placeholder="Gõ tên hoặc SĐT…" style="font-size:20px;padding:16px;">
         <div id="result"></div>
-        <label class="field-label" style="margin-top:26px;">Lịch sử khách hàng (gần → xa siêu thị)</label>
-        <div id="history"><p class="settings-note">Đang tải…</p></div>
+        <div id="history" style="margin-top:14px;"><p class="settings-note">Đang tải…</p></div>
       </div>
     `);
-    document.getElementById('back').onclick = screenVehicleHub;
-    document.getElementById('search').onclick = async () => {
-      const phone = normPhone(document.getElementById('phone').value);
-      const resultEl = document.getElementById('result');
-      if(!phone || phone.length < 8){ resultEl.innerHTML = '<p class="settings-note">Số điện thoại chưa hợp lệ.</p>'; return; }
-      resultEl.innerHTML = '<p class="settings-note">Đang tìm…</p>';
-      const r = await apiGet('/api/tracking/customer/' + phone);
-      if(!r.ok){
-        resultEl.innerHTML = '<p class="settings-note">Chưa có dữ liệu khách này. Tài xế giao lần đầu sẽ tự lưu lại.</p>';
+    document.getElementById('back').onclick = () => screenHome();
+    loadLookup();
+  }
+
+  function stripVN(s){
+    return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
+  }
+  function isSubseq(q, s){
+    let i = 0;
+    for(let k = 0; k < s.length && i < q.length; k++){ if(s[k] === q[i]) i++; }
+    return i === q.length;
+  }
+  function scoreCust(c, qRaw){
+    const qd = normPhone(qRaw);
+    const qn = stripVN(qRaw);
+    let best = 0;
+    if(qd.length >= 2 && /\d/.test(qRaw) && qd.length >= qn.replace(/\s/g,'').length - 1){
+      const p = c.phone;
+      if(p === qd) best = 100;
+      else if(p.endsWith(qd)) best = 90;
+      else if(p.includes(qd)) best = 80;
+      else if(qd.length >= 4 && isSubseq(qd, p)) best = 50 + qd.length;
+      else if(qd.length >= 5 && p.includes(qd.slice(0,-1))) best = 40;
+      else if(qd.length >= 5 && p.includes(qd.slice(1))) best = 40;
+    }
+    if(qn && /[a-z]/.test(qn)){
+      const hay = stripVN((c.name||'') + ' ' + (c.address||''));
+      const nm = stripVN(c.name||'');
+      const toks = qn.split(/\s+/).filter(Boolean);
+      let s = 0;
+      if(toks.every(t => hay.includes(t))) s = nm.includes(qn) ? 85 : 70;
+      else if(toks.every(t => isSubseq(t, hay.replace(/\s/g,'')))) s = 45;
+      if(s > best) best = s;
+    }
+    return best;
+  }
+
+  async function loadLookup(){
+    const wrap = document.getElementById('history');
+    const [rc, ...rds] = await Promise.all([
+      apiGet('/api/tracking/customers'),
+      ...[0,1,2].map(k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k);
+        return apiGet('/api/delivery/list?month=' + d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')); })
+    ]);
+    const map = {};
+    (rc.ok && Array.isArray(rc.data) ? rc.data : []).forEach(c => { c.phone = normPhone(c.phone); map[c.phone] = Object.assign({}, c); });
+    const rows = [];
+    rds.forEach(r => { if(r.ok && r.data && Array.isArray(r.data.rows)) r.data.rows.forEach(o => rows.push(o)); });
+    rows.sort((a,b) => String(a.date||'').localeCompare(String(b.date||'')) || String(a.time||'').localeCompare(String(b.time||'')));
+    rows.forEach(o => {
+      const p = normPhone(o.phone); if(!p) return;
+      const c = map[p] || (map[p] = {phone:p});
+      if(o.name) c.name = o.name;
+      if(o.address) c.address = o.address;
+      c.last = (o.date||'') + ' ' + (o.time||'');
+      c.n = (c.n||0) + 1;
+    });
+    let all = Object.values(map);
+    if(storeConfig && storeConfig.lat) all.forEach(c => { if(c.lat) c.dist = haversineKm(storeConfig.lat, storeConfig.lng, c.lat, c.lng); });
+    all.sort((a,b) => String(b.last||'').localeCompare(String(a.last||'')));
+    const resultEl = document.getElementById('result');
+    function show(c){
+      resultEl.innerHTML = renderCustomerCard(c);
+      bindDirectionsBtn(resultEl, c);
+      resultEl.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+    function draw(){
+      const q = document.getElementById('q').value.trim();
+      let list;
+      if(!q) list = all.slice(0, 15);
+      else list = all.map(c => ({c, s: scoreCust(c, q)})).filter(x => x.s > 0).sort((a,b) => b.s - a.s).slice(0, 12).map(x => x.c);
+      if(!list.length){
+        wrap.innerHTML = '<p class="settings-note">' + (q ? 'Không thấy. Thử gõ ít số hơn (vd 4 số cuối) hoặc chỉ một phần tên.' : 'Chưa có khách nào được lưu.') + '</p>';
         return;
       }
-      resultEl.innerHTML = renderCustomerCard(r.data);
-      bindDirectionsBtn(resultEl, r.data);
-    };
-    loadHistory();
+      wrap.innerHTML = (q ? '' : '<div class="settings-note" style="margin-bottom:6px;">Khách gần đây</div>') + list.map((c,i) => `
+        <div class="vehicle-row ok" data-i="${i}" style="margin-bottom:8px;">
+          <div class="bar"></div>
+          <div class="body">
+            <div class="who"><div class="nm" style="font-size:18px;">${esc(c.name || 'Khách')} · ${esc(c.phone)}</div><div class="upd">${esc(c.address || '')}</div></div>
+            <div class="metrics"><div class="d num">${c.dist != null ? c.dist.toFixed(1) + ' km' : ''}</div></div>
+          </div>
+        </div>`).join('');
+      wrap.querySelectorAll('.vehicle-row').forEach(el => { el.onclick = () => show(list[+el.dataset.i]); });
+      if(q && list.length === 1) show(list[0]);
+    }
+    document.getElementById('q').oninput = draw;
+    draw();
   }
 
   function renderCustomerCard(c){
     let distTxt = '';
-    if(storeConfig && storeConfig.lat){
-      const d = haversineKm(storeConfig.lat, storeConfig.lng, c.lat, c.lng);
-      distTxt = d.toFixed(1) + ' km từ siêu thị';
+    if(c.lat && storeConfig && storeConfig.lat){
+      distTxt = haversineKm(storeConfig.lat, storeConfig.lng, c.lat, c.lng).toFixed(1) + ' km từ siêu thị';
     }
     return `
-      <div class="result-card">
+      <div class="result-card" style="margin-top:12px;">
         ${c.photoUrl ? `<img src="${esc(c.photoUrl)}">` : ''}
         <div class="rc-body">
-          <div class="rc-title">Khách ${esc(c.phone)}</div>
-          <div class="rc-sub">${distTxt}${c.savedBy ? ' · Lưu bởi ' + esc(c.savedBy) : ''}</div>
-          <button class="btn btn-blue" id="directions">Chỉ đường từ siêu thị</button>
+          <div class="rc-title">${esc(c.name || 'Khách')} · ${esc(c.phone)}</div>
+          <div class="rc-sub">${esc(c.address || '')}${c.address && distTxt ? ' · ' : ''}${distTxt}${c.savedBy ? ' · Lưu bởi ' + esc(c.savedBy) : ''}</div>
+          ${c.lat ? '<button class="btn btn-blue" id="directions">🧭 Chỉ đường từ siêu thị</button>' : '<p class="settings-note">Chưa có vị trí GPS khách này.</p>'}
         </div>
       </div>
     `;
   }
 
   function bindDirectionsBtn(container, c){
+    if(!c.lat) return;
     const mapsUrl = storeConfig && storeConfig.lat
       ? 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent('Siêu thị Bách hóa XANH, Kế Sách, Sóc Trăng') + '&destination=' + c.lat + ',' + c.lng
       : 'https://www.google.com/maps/dir/?api=1&destination=' + c.lat + ',' + c.lng;
     const btn = container.querySelector('#directions');
     if(btn) btn.onclick = () => window.open(mapsUrl, '_blank');
-  }
-
-  async function loadHistory(){
-    const wrap = document.getElementById('history');
-    if(!wrap) return;
-    const r = await apiGet('/api/tracking/customers');
-    let list = r.ok ? r.data : [];
-    if(!list.length){
-      wrap.innerHTML = '<p class="settings-note">Chưa có khách hàng nào được lưu.</p>';
-      return;
-    }
-    if(storeConfig && storeConfig.lat){
-      list.forEach(c => { c.dist = haversineKm(storeConfig.lat, storeConfig.lng, c.lat, c.lng); });
-      list.sort((a,b) => a.dist - b.dist);
-    }
-    list = list.slice(0, 20);
-    const rows = list.map(c => {
-      const distTxt = (storeConfig && storeConfig.lat) ? c.dist.toFixed(1) + ' km' : '';
-      return `
-        <div class="vehicle-row ok" data-phone="${esc(c.phone)}">
-          <div class="bar"></div>
-          <div class="body">
-            <div class="who"><div class="nm">${maskPhone(c.phone)}</div><div class="upd">${c.savedBy ? 'Lưu bởi ' + esc(c.savedBy) : ''}</div></div>
-            <div class="metrics"><div class="d num">${distTxt}</div></div>
-          </div>
-        </div>`;
-    }).join('');
-    wrap.innerHTML = `<div class="vehicle-list" style="padding:0;">${rows}</div>`;
-    wrap.querySelectorAll('.vehicle-row').forEach(el => {
-      el.onclick = () => {
-        const c = list.find(x => x.phone === el.dataset.phone);
-        const resultEl = document.getElementById('result');
-        resultEl.innerHTML = renderCustomerCard(c);
-        bindDirectionsBtn(resultEl, c);
-        resultEl.scrollIntoView({behavior:'smooth', block:'start'});
-      };
-    });
   }
 
   function stopTimers(){
