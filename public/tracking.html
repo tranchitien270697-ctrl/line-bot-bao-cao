@@ -486,6 +486,7 @@
       <div style="height:24px;"></div>
     `);
     document.getElementById('go-vehicle').onclick = () => screenVehicleHub();
+    if(isManager()){ const g = document.querySelector('.sq-grid'); if(g){ const t = document.createElement('div'); t.className = 'sq'; t.id = 'go-staffmap'; t.innerHTML = '<div class="si g">📍</div><div class="sn">Vị trí NV</div>'; g.insertBefore(t, g.firstChild); t.onclick = () => screenStaffMap(); } }
     paintLocChip();
     document.getElementById('locChip').onclick = () => { if(!window.__locOk) pingPresence(true); };
     document.getElementById('installChip').onclick = () => screenInstall();
@@ -2357,6 +2358,7 @@ async function renderMooncakeHome(){
       </div>
       <div id="listwrap"></div>
       <div style="padding:20px 20px 0 20px; display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-primary" id="gomap">📍 Xem vị trí nhân viên (bản đồ)</button>
         <button class="btn btn-blue" id="gocustomers">📋 Quản lý khách hàng</button>
         <button class="btn btn-outline" id="gotodayorders">📦 Đơn hôm nay</button>
         <button class="btn btn-outline" id="govisitstats">📊 Lượt truy cập</button>
@@ -2364,6 +2366,7 @@ async function renderMooncakeHome(){
       </div>
     `);
     document.getElementById('settings').onclick = screenManagerSettings;
+    document.getElementById('gomap').onclick = () => { stopTimers(); screenStaffMap(); };
     document.getElementById('gotodayorders').onclick = screenTodayOrders;
     document.getElementById('govisitstats').onclick = screenVisitStats;
     document.getElementById('backhome').onclick = () => { stopTimers(); screenVehicleHub(); };
@@ -2710,6 +2713,83 @@ async function screenManagerCustomers(){
     }catch(e){}
   }
   document.addEventListener('visibilitychange', () => { if(!document.hidden && (view === 'driver-delivering' || view === 'arrive')) keepAwake(true); });
+
+  // ---------- BAN DO VI TRI NHAN VIEN (quan ly) ----------
+  let mapObj = null, mapMarkers = {}, mapTimer = null, mapFitted = false;
+  function loadLeaflet(){
+    return new Promise((resolve, reject) => {
+      if(window.L){ resolve(); return; }
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+      const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+      sc.onload = () => resolve(); sc.onerror = () => reject(new Error('leaflet')); document.head.appendChild(sc);
+    });
+  }
+  async function screenStaffMap(){
+    view = 'staff-map';
+    stopTimers(); if(mapTimer){ clearInterval(mapTimer); mapTimer = null; }
+    mapMarkers = {}; mapFitted = false;
+    render(`
+      <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
+      <div style="padding:10px 12px 0;">
+        <div id="smSum" class="settings-note" style="margin:0 0 8px; font-weight:700; color:var(--text);">Đang tải…</div>
+        <div id="smap" style="height:46vh; min-height:280px; border-radius:16px; overflow:hidden; border:1px solid var(--line); background:var(--surface);"></div>
+        <div id="smList" style="margin-top:10px;"></div>
+      </div>
+    `);
+    document.getElementById('back').onclick = () => { if(mapTimer){ clearInterval(mapTimer); mapTimer = null; } screenHome(); };
+    if(!storeConfig){ const sr = await apiGet('/api/tracking/store'); if(sr.ok) storeConfig = sr.data; }
+    let leafletOk = true;
+    try{ await loadLeaflet(); }catch(e){ leafletOk = false; }
+    if(leafletOk){
+      const c = storeConfig && storeConfig.lat ? [storeConfig.lat, storeConfig.lng] : [9.7689, 105.9873];
+      mapObj = L.map('smap', {zoomControl:true}).setView(c, 14);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(mapObj);
+      L.marker(c, {icon: L.divIcon({className:'', html:'<div style="font-size:26px;line-height:26px;">🏪</div>', iconSize:[26,26], iconAnchor:[13,13]})}).addTo(mapObj).bindPopup('Siêu thị 5152');
+    } else {
+      document.getElementById('smap').innerHTML = '<div class="settings-note" style="padding:20px;">Không tải được bản đồ (mạng yếu). Vẫn xem được danh sách bên dưới, chạm tên để mở Google Maps.</div>';
+    }
+    await refreshStaffMap(leafletOk);
+    mapTimer = setInterval(() => { if(view !== 'staff-map'){ clearInterval(mapTimer); mapTimer = null; return; } refreshStaffMap(leafletOk); }, 8000);
+  }
+  async function refreshStaffMap(leafletOk){
+    let drivers = [];
+    try{ const rr = await fetch('/api/tracking/drivers', {headers:{'x-mgr-pin': MANAGER_PIN}}); if(rr.ok) drivers = await rr.json(); }catch(e){}
+    const sum = document.getElementById('smSum'), list = document.getElementById('smList');
+    if(!sum || !list) return;
+    drivers.forEach(d => { d.stale = (Date.now() - d.updatedAt) > 90*1000; d.state = d.status === 'offline' ? 'off' : (d.stale ? 'lost' : (d.status === 'delivering' ? 'deliv' : 'on')); });
+    const col = {deliv:'#F5A623', on:'#2DBE6C', lost:'#E5534B', off:'#8B949E'};
+    const lab = {deliv:'🛵 Đang giao', on:'🟢 Online', lost:'🔴 Mất tín hiệu', off:'⚪ Đã thoát'};
+    const n = k => drivers.filter(d => d.state === k).length;
+    sum.textContent = drivers.length ? ('🛵 ' + n('deliv') + ' đang giao · 🟢 ' + n('on') + ' online · 🔴 ' + (n('lost') + n('off')) + ' mất tín hiệu/thoát') : 'Chưa có nhân viên nào chia sẻ vị trí.';
+    if(leafletOk && mapObj){
+      const seen = {};
+      drivers.forEach(d => {
+        const key = d.name; seen[key] = true;
+        const html = '<div style="display:flex;flex-direction:column;align-items:center;transform:translateY(-4px);"><div style="background:' + col[d.state] + ';color:#111;font-weight:800;font-size:12px;padding:2px 7px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.4);">' + esc(d.name.split(' ').slice(-2).join(' ')) + '</div><div style="width:12px;height:12px;border-radius:50%;background:' + col[d.state] + ';border:2px solid #fff;margin-top:2px;"></div></div>';
+        const icon = L.divIcon({className:'', html, iconSize:[90,36], iconAnchor:[45,34]});
+        if(mapMarkers[key]){ mapMarkers[key].setLatLng([d.lat, d.lng]).setIcon(icon); }
+        else { mapMarkers[key] = L.marker([d.lat, d.lng], {icon}).addTo(mapObj); }
+        mapMarkers[key].bindPopup('<b>' + esc(d.name) + '</b><br>' + lab[d.state] + '<br>' + timeAgo(d.updatedAt));
+      });
+      Object.keys(mapMarkers).forEach(k => { if(!seen[k]){ mapObj.removeLayer(mapMarkers[k]); delete mapMarkers[k]; } });
+      if(!mapFitted && drivers.length){
+        const pts = drivers.map(d => [d.lat, d.lng]); if(storeConfig && storeConfig.lat) pts.push([storeConfig.lat, storeConfig.lng]);
+        mapObj.fitBounds(pts, {padding:[40,40], maxZoom:16}); mapFitted = true;
+      }
+    }
+    drivers.sort((a,b) => ({deliv:0,on:1,lost:2,off:3}[a.state] - {deliv:0,on:1,lost:2,off:3}[b.state]));
+    list.innerHTML = drivers.map((d, i) => {
+      const dist = (storeConfig && storeConfig.lat) ? haversineKm(d.lat, d.lng, storeConfig.lat, storeConfig.lng) : null;
+      return '<div class="order-card" data-i="' + i + '" style="cursor:pointer;"><div class="top"><div class="nm">' + esc(d.name) + '</div><div class="bill" style="font-size:15px; color:' + col[d.state] + ';">' + lab[d.state] + '</div></div><div class="meta">' + (d.pos ? esc(d.pos) + ' · ' : '') + timeAgo(d.updatedAt) + (dist != null ? ' · ' + (dist < 0.15 ? 'tại siêu thị' : dist.toFixed(1) + ' km từ siêu thị') : '') + (d.acc ? ' · ±' + d.acc + 'm' : '') + '</div></div>';
+    }).join('');
+    list.querySelectorAll('.order-card').forEach(el => {
+      el.onclick = () => {
+        const d = drivers[+el.dataset.i];
+        if(leafletOk && mapObj){ mapObj.setView([d.lat, d.lng], 17); if(mapMarkers[d.name]) mapMarkers[d.name].openPopup(); document.getElementById('smap').scrollIntoView({behavior:'smooth', block:'start'}); }
+        else window.open('https://www.google.com/maps?q=' + d.lat + ',' + d.lng, '_blank');
+      };
+    });
+  }
 
   // ---------- DINH VI: dong y + chia se lien tuc khi mo app ----------
   let presenceTimer = null;
