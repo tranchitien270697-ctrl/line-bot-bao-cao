@@ -98,25 +98,22 @@ app.get('/sw.js', (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.set('Service-Worker-Allowed', '/');
   res.send(`
-const C = 'bhx-shell-v1';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.add('/tracking')).catch(() => {})); });
-self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+const C = 'bhx-shell-v2';
+self.addEventListener('install', e => { self.skipWaiting(); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.pathname !== '/tracking') return;
   e.respondWith((async () => {
     const c = await caches.open(C);
-    const cached = await c.match('/tracking');
-    const net = fetch(e.request).then(async r => {
-      if (r && r.ok) {
-        const old = cached ? await cached.clone().text() : null;
-        const neu = await r.clone().text();
-        await c.put('/tracking', r.clone());
-        if (old !== null && old !== neu) { const cl = await self.clients.matchAll(); cl.forEach(x => x.postMessage('updated')); }
-      }
+    try {
+      const r = await Promise.race([fetch(e.request), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 4000))]);
+      if (r && r.ok) { e.waitUntil(c.put('/tracking', r.clone())); }
       return r;
-    }).catch(() => cached);
-    return cached || net;
+    } catch (err) {
+      const cached = await c.match('/tracking');
+      return cached || fetch(e.request);
+    }
   })());
 });
 `);
