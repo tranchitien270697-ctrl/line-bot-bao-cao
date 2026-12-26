@@ -562,7 +562,7 @@
     archive:'<polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/>'
   };
   function ic(n){ return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n]||'') + '</svg>'; }
-  const ID_ICON = {'go-revenue':'chart','go-industry-health':'trend','go-fresh-health':'leaf','go-loss-fresh':'trash','go-loss-fmcg':'archive','go-attendance':'clock','go-staffmap':'pin','q-today':'box','q-lookup':'search','q-map':'pin','go-today-orders-public':'box','go-lookup':'search','go-manager':'shield'};
+  const ID_ICON = {'go-revenue':'chart','go-industry-health':'trend','go-fresh-health':'leaf','go-loss-fresh':'trash','go-loss-fmcg':'archive','go-attendance':'clock','go-gifts':'box','go-staffmap':'pin','q-today':'box','q-lookup':'search','q-map':'pin','go-today-orders-public':'box','go-lookup':'search','go-manager':'shield'};
   function iconify(){
     Object.keys(ID_ICON).forEach(id => { const el = document.getElementById(id); if(!el) return; const t = el.querySelector('.si, .qi'); if(t && !t.querySelector('svg')) t.innerHTML = ic(ID_ICON[id]); });
     const hi = app.querySelector('.hero-giao .ico'); if(hi && !hi.querySelector('svg')) hi.innerHTML = ic('truck');
@@ -616,6 +616,7 @@
         <div class="sq" id="go-loss-fresh"><div class="si r">🥬</div><div class="sn">Hao hụt Fresh</div></div>
         <div class="sq" id="go-loss-fmcg"><div class="si a">📦</div><div class="sn">Hao hụt FMCG</div></div>
         <div class="sq" id="go-attendance"><div class="si p">🕐</div><div class="sn">Giờ công</div></div>
+        <div class="sq" id="go-gifts"><div class="si a">🎁</div><div class="sn">Hàng tặng 0đ</div></div>
       </div>
       <div style="height:24px;"></div>
     `);
@@ -641,6 +642,7 @@
     document.getElementById('go-fresh-health').onclick = () => screenFreshHealth();
     document.getElementById('go-industry-health').onclick = () => screenIndustryHealth();
     document.getElementById('go-attendance').onclick = () => screenEmployees();
+    document.getElementById('go-gifts').onclick = () => screenGifts();
     function paintKpi(rev, bills){
       try {
         if(rev){
@@ -1223,6 +1225,47 @@
       btn.onclick = function(){ loadHoursForMonth(btn.dataset.month); };
     });
     loadHoursForMonth(defaultMonth);
+  }
+
+  async function screenGifts(){
+    stopTimers(); view = 'gifts';
+    render(`
+      <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
+      ${pageHead('Hàng tặng 0đ','Sản phẩm bán 0đ / 1đ để kiểm soát')}
+      <div id="giftBody"><p class="empty5">Đang tải…</p></div>
+    `);
+    document.getElementById('back').onclick = screenHome;
+    const box = document.getElementById('giftBody');
+    let g = null;
+    try { g = await fetch(API + '/api/gifts', {cache:'no-store'}).then(function(r){ return r.json(); }); } catch(e) {}
+    const days = (g && g.days) ? g.days.slice().sort(function(a,b){ return b.date.localeCompare(a.date); }) : [];
+    if(!days.length){ box.innerHTML = '<p class="empty5">Chưa có hàng tặng nào được ghi nhận.</p>'; return; }
+    const tq = days.reduce(function(s,d){ return s + d.qty; },0);
+    const byP = {};
+    days.forEach(function(d){ d.items.forEach(function(it){ const a = byP[it.n] || (byP[it.n] = {n:it.n, u:it.u, q:0, days:{}}); a.q += it.q; a.days[d.date] = 1; }); });
+    const prods = Object.keys(byP).map(function(k){ return byP[k]; }).sort(function(a,b){ return b.q-a.q; });
+    const mxP = prods[0].q || 1, mxD = Math.max.apply(null, days.map(function(d){ return d.qty; }).concat([1]));
+    const fq = function(v){ return (Math.round(v*10)/10).toLocaleString('vi-VN'); };
+    const prodRows = prods.map(function(a){ return lrow({name:esc(a.n), val:fq(a.q)+' '+esc(a.u), sub:Object.keys(a.days).length+' ngày có tặng', pct:a.q/mxP*100, color:'linear-gradient(90deg,#ff9f0a,#ffcc66)'}); }).join('');
+    const dayRows = days.map(function(d, i){ return lrow({tap:true, attr:'data-gd="'+i+'"', name:'Ngày '+fmtDayLabel(d.date)+' <span style="color:var(--muted);font-weight:400">›</span>', val:fq(d.qty)+' SP', sub:d.items.length+' dòng · bấm xem chi tiết', pct:d.qty/mxD*100, color:'linear-gradient(90deg,#ff9f0a,#ffcc66)'}); }).join('');
+    box.innerHTML =
+      hero5('Tổng số lượng đã tặng tháng này', fq(tq), '<span class="pill w">'+prods.length+' sản phẩm</span><span>'+days.length+' ngày có tặng</span>')+
+      '<div class="sec5"><span>Theo sản phẩm</span></div>'+prodRows+
+      '<div class="sec5" style="margin-top:14px"><span>Theo ngày</span></div><div id="giftDays">'+dayRows+'</div>'+
+      '<p class="settings-note" style="margin:8px 16px 24px">Tính các dòng bán có thành tiền từ 0 đến 100đ/đơn vị (hàng tặng thường ghi 1đ). Cập nhật theo file doanh thu hằng ngày ('+esc(g.updated||'')+').</p>';
+    box.querySelectorAll('[data-gd]').forEach(function(el){
+      el.onclick = function(){
+        const d = days[Number(el.dataset.gd)];
+        render(`
+          <div class="back-row"><button class="back-btn" id="back">← Hàng tặng 0đ</button></div>
+          ${pageHead('Ngày '+fmtDayLabel(d.date),'Sản phẩm tặng trong ngày')}
+          ${hero5('Tổng số lượng tặng', fq(d.qty), '<span>'+d.items.length+' dòng</span>')}
+          ${d.items.map(function(it){ return lrow({name:esc(it.n), val:fq(it.q)+' '+esc(it.u), sub:esc(it.ind||'')+' · thu '+Math.round(it.a)+'đ', pct:100, color:'linear-gradient(90deg,#ff9f0a,#ffcc66)'}); }).join('')}
+          <div style="height:24px"></div>
+        `);
+        document.getElementById('back').onclick = screenGifts;
+      };
+    });
   }
 
   async function loadHoursForMonth(month){
