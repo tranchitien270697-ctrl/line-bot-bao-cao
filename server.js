@@ -325,6 +325,13 @@ app.get('/api/mooncake', async (req, res) => {
   }
 });
 
+app.get('/api/gifts', (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-cache');
+    res.type('json').send(fs.readFileSync(path.join(__dirname, 'public', 'gifts.json'), 'utf8'));
+  } catch (e) { res.json({ updated: '', days: [] }); }
+});
+
 app.get('/api/product888', async (req, res) => {
   try {
     const url = CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=product888_list';
