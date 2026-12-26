@@ -323,6 +323,13 @@
         <span>·</span>
         <span style="font-weight:700; color:var(--text); font-size:12px;">Bách Hóa Xanh Kế Sách</span>
       </div>
+      <div style="padding:12px 20px 2px;">
+        <div id="go-vehicle" style="display:flex; align-items:center; gap:14px; padding:18px 18px; border-radius:18px; background:linear-gradient(135deg,#F5A623,#E0800F); color:#1A1400; cursor:pointer; box-shadow:0 6px 18px rgba(245,166,35,.28);">
+          <div style="font-size:38px; line-height:1;">🛵</div>
+          <div style="flex:1;"><div style="font-size:21px; font-weight:800; letter-spacing:.2px;">GIAO HÀNG</div><div style="font-size:13px; opacity:.8; margin-top:2px;">Bấm vào là giao ngay · ghi đơn, bill, vị trí</div></div>
+          <div style="font-size:26px; font-weight:800;">›</div>
+        </div>
+      </div>
       <div class="home-stats" style="margin-top:10px;">
           <div class="stat-card" style="padding:16px; text-align:center;">
             <div class="stat-label" style="font-size:13px;">Doanh thu hôm nay</div>
@@ -352,10 +359,6 @@
       <div id="freshHealthHomeWrap" style="padding:0 20px 14px;"></div>
       <div id="industryHealthHomeWrap" style="padding:0 20px 14px;"></div>
       <div class="role-list">
-        <div class="role-card driver" id="go-vehicle">
-          <div class="dot">🛵</div>
-          <div class="txt"><strong>Xe giao hàng</strong><span>Theo dõi vị trí, khách hàng</span></div>
-        </div>
         <div class="role-card manager" id="go-revenue">
           <div class="dot">📊</div>
           <div class="txt"><strong>Doanh thu</strong><span>Xem báo cáo doanh thu theo tháng</span></div>
@@ -1741,6 +1744,10 @@ async function renderMooncakeHome(){
         <p>Tài xế bật chia sẻ vị trí và ghi lại điểm giao hàng, quản lý xem danh sách xe, ai cũng tra được vị trí nhà khách qua số điện thoại.</p>
       </div>
       <div class="role-list">
+        <div class="role-card driver" id="go-quick" style="background:linear-gradient(135deg,#F5A623,#E0800F); color:#1A1400; border:none;">
+          <div class="dot" style="background:rgba(255,255,255,.35); color:#1A1400;">⚡</div>
+          <div class="txt"><strong style="color:#1A1400; font-size:18px;">Giao đơn ngay</strong><span style="color:#3a2a00;" id="quickSub">Vào thẳng màn giao hàng</span></div>
+        </div>
         <div class="role-card driver" id="go-driver">
           <div class="dot">🛵</div>
           <div class="txt"><strong>Tôi là Tài xế</strong><span>Chia sẻ vị trí và giao hàng</span></div>
@@ -1761,6 +1768,17 @@ async function renderMooncakeHome(){
     `);
     document.getElementById('back').onclick = screenHome;
     document.getElementById('go-driver').onclick = () => screenDriverSetup();
+    (function(){
+      const saved = getLocal('driver-name');
+      if(saved){ const q = document.getElementById('quickSub'); if(q) q.textContent = 'Tài xế: ' + saved; }
+      document.getElementById('go-quick').onclick = () => {
+        const nm = getLocal('driver-name');
+        if(!nm){ screenDriverSetup(); return; }
+        driverName = nm; delivering = false;
+        screenDriverActive();
+        setTimeout(() => { const b = document.getElementById('godeliver'); if(b) b.click(); }, 50);
+      };
+    })();
     document.getElementById('go-manager').onclick = () => screenManagerPin();
     document.getElementById('go-lookup').onclick = () => screenLookup();
     document.getElementById('go-today-orders-public').onclick = () => screenTodayOrders();
@@ -1817,8 +1835,28 @@ async function renderMooncakeHome(){
     startSharing();
   }
 
+  let deliveryStart = null;
+  let orderExtra = {};
+  function hhmm(ts){ const t = new Date(ts); return String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0'); }
+  function fmtMoney(n){ return new Intl.NumberFormat('vi-VN').format(Math.round(Number(n)||0)) + 'đ'; }
+  async function logOrder(phone, lat, lng){
+    const now = new Date();
+    const dateStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+    try { await apiPost('/api/tracking/order', { date: dateStr, phone: phone, lat: lat, lng: lng, driver: driverName }); } catch(e) {}
+    try {
+      const ex = orderExtra || {};
+      const mins = deliveryStart ? Math.max(0, Math.round((Date.now() - deliveryStart) / 60000)) : 0;
+      let km = 0;
+      if(storeConfig && storeConfig.lat && lat){ km = Math.round(haversineKm(lat, lng, storeConfig.lat, storeConfig.lng) * 10) / 10; }
+      await apiPost('/api/delivery', { date: dateStr, time: hhmm(now), phone: phone, lat: lat, lng: lng, driver: driverName,
+        name: ex.name || '', address: ex.address || '', bill: ex.bill || 0, pay: ex.pay || '', goods: ex.goods || '', note: ex.note || '',
+        startAt: deliveryStart ? hhmm(deliveryStart) : '', arriveAt: hhmm(now), minutes: mins, km: km });
+    } catch(e) {}
+  }
+
   function screenDriverActive2(){
     view = 'driver-delivering';
+    if(!deliveryStart) deliveryStart = Date.now();
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
       <div class="screen">
@@ -1835,7 +1873,7 @@ async function renderMooncakeHome(){
       </div>
     `);
     document.getElementById('back').onclick = () => { stopSharing(); screenVehicleHub(); };
-    document.getElementById('cancel').onclick = () => { delivering = false; screenDriverActive(); };
+    document.getElementById('cancel').onclick = () => { delivering = false; deliveryStart = null; screenDriverActive(); };
     document.getElementById('arrive').onclick = () => screenArrive();
   }
 
@@ -1883,24 +1921,62 @@ async function renderMooncakeHome(){
   // ---------- ARRIVE: nhap SDT khach, kiem tra trung, chup anh neu can ----------
   function screenArrive(){
     view = 'arrive';
+    const ex = orderExtra || {};
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
       <div class="screen">
         <div class="landing-hero" style="padding-left:0;padding-right:0;">
           <h1>Xác nhận giao hàng</h1>
-          <p>Nhập số điện thoại khách để kiểm tra.</p>
+          <p>Nhập thông tin đơn, rồi bấm hoàn tất.</p>
         </div>
-        <label class="settings-label">Số điện thoại khách</label>
-        <input type="tel" id="phone" class="input" placeholder="VD: 0909 123 456">
-        <div class="btn-row">
+        <label class="settings-label">Số điện thoại khách *</label>
+        <input type="tel" id="phone" class="input" placeholder="VD: 0909 123 456" value="${esc(ex.phone||'')}">
+        <label class="settings-label" style="margin-top:10px;">Tên khách</label>
+        <input type="text" id="cname" class="input" placeholder="VD: Chị Lan" value="${esc(ex.name||'')}">
+        <label class="settings-label" style="margin-top:10px;">Địa chỉ</label>
+        <input type="text" id="caddr" class="input" placeholder="VD: 12 Hương Lộ 6, ấp 3" value="${esc(ex.address||'')}">
+        <label class="settings-label" style="margin-top:10px;">Tiền bill (đ)</label>
+        <input type="tel" id="cbill" class="input" placeholder="VD: 250000" value="${ex.bill?esc(String(ex.bill)):''}">
+        <label class="settings-label" style="margin-top:10px;">Thanh toán</label>
+        <div class="chip-row" id="payRow" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        <label class="settings-label" style="margin-top:10px;">Loại hàng</label>
+        <div class="chip-row" id="goodsRow" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        <label class="settings-label" style="margin-top:10px;">Ghi chú</label>
+        <input type="text" id="cnote" class="input" placeholder="VD: gọi trước khi tới" value="${esc(ex.note||'')}">
+        <div class="btn-row" style="margin-top:14px;">
           <button class="btn btn-primary" id="check">Kiểm tra & Hoàn tất</button>
         </div>
         <p class="settings-note" id="status"></p>
         <div id="confirmBox"></div>
       </div>
     `);
+    function chips(rowId, opts, key){
+      const row = document.getElementById(rowId);
+      row.innerHTML = opts.map(o => '<button type="button" class="btn btn-outline" data-v="' + esc(o) + '" style="flex:1; min-width:90px; padding:10px 6px;">' + esc(o) + '</button>').join('');
+      function paint(){ row.querySelectorAll('button').forEach(b => { const on = (orderExtra[key] === b.getAttribute('data-v')); b.style.background = on ? 'var(--amber)' : ''; b.style.color = on ? '#1A1400' : ''; }); }
+      row.querySelectorAll('button').forEach(b => { b.onclick = () => { orderExtra[key] = (orderExtra[key] === b.getAttribute('data-v')) ? '' : b.getAttribute('data-v'); paint(); }; });
+      paint();
+    }
+    chips('payRow', ['Tiền mặt','Chuyển khoản','Đã trả trước'], 'pay');
+    chips('goodsRow', ['Fresh','FMCG','Cả hai'], 'goods');
+    document.getElementById('phone').onblur = async () => {
+      const ph = normPhone(document.getElementById('phone').value);
+      if(ph.length < 9) return;
+      const nm = document.getElementById('cname'), ad = document.getElementById('caddr');
+      if(nm.value || ad.value) return;
+      const lr = await apiGet('/api/delivery/last/' + ph);
+      if(lr.ok && lr.data && lr.data.ok){ if(!nm.value) nm.value = lr.data.name || ''; if(!ad.value) ad.value = lr.data.address || ''; }
+    };
+    function collectExtra(){
+      orderExtra.phone = normPhone(document.getElementById('phone').value);
+      orderExtra.name = document.getElementById('cname').value.trim();
+      orderExtra.address = document.getElementById('caddr').value.trim();
+      orderExtra.bill = Number(String(document.getElementById('cbill').value).replace(/[^0-9]/g,'')) || 0;
+      orderExtra.note = document.getElementById('cnote').value.trim();
+    }
     document.getElementById('back').onclick = screenDriverActive2;
     document.getElementById('check').onclick = async () => {
+      collectExtra();
       const phone = normPhone(document.getElementById('phone').value);
       const statusEl = document.getElementById('status');
       const confirmBox = document.getElementById('confirmBox');
@@ -1922,9 +1998,7 @@ async function renderMooncakeHome(){
           confirmBox.innerHTML = '';
           statusEl.textContent = 'Đang hoàn tất…';
           try {
-            const now = new Date();
-            const dateStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
-            await apiPost('/api/tracking/order', { date: dateStr, phone: phone, lat: r.data.lat, lng: r.data.lng, driver: driverName });
+            await logOrder(phone, r.data.lat, r.data.lng);
           } catch(e) {}
           statusEl.textContent = '✅ Hoàn tất.';
           setTimeout(finishDelivery, 500);
@@ -2006,9 +2080,7 @@ async function renderMooncakeHome(){
       });
       if(r.ok){
         try {
-          const now = new Date();
-          const dateStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
-          await apiPost('/api/tracking/order', { date: dateStr, phone: phone, lat: pos.lat, lng: pos.lng, driver: driverName });
+          await logOrder(phone, pos.lat, pos.lng);
         } catch(e) {}
         if(r.data && r.data.photoError){
           statusEl.textContent = 'Đã lưu vị trí khách, nhưng ẢNH KHÔNG LƯU ĐƯỢC. Vui lòng báo quản lý để bổ sung ảnh sau.';
@@ -2027,6 +2099,8 @@ async function renderMooncakeHome(){
 
   function finishDelivery(){
     delivering = false;
+    deliveryStart = null;
+    orderExtra = {};
     screenDriverActive();
   }
 
@@ -2237,6 +2311,36 @@ async function renderMooncakeHome(){
     `);
     document.getElementById('back').onclick = screenVehicleHub;
     const wrap = document.getElementById('todayOrdersList');
+    const dt = new Date();
+    const dstr = dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
+    const dl = await apiGet('/api/delivery/list?date=' + dstr);
+    if(dl.ok && dl.data && dl.data.rows && dl.data.rows.length){
+      const rs = dl.data.rows.slice().reverse();
+      const totalBill = rs.reduce((a,o)=>a+(Number(o.bill)||0),0);
+      const withMin = rs.filter(o=>Number(o.minutes)>0);
+      const avgMin = withMin.length ? Math.round(withMin.reduce((a,o)=>a+Number(o.minutes),0)/withMin.length) : 0;
+      const withKm = rs.filter(o=>Number(o.km)>0);
+      const avgKm = withKm.length ? (withKm.reduce((a,o)=>a+Number(o.km),0)/withKm.length).toFixed(1) : '0';
+      const cash = rs.filter(o=>o.pay==='Tiền mặt').reduce((a,o)=>a+(Number(o.bill)||0),0);
+      const card = (t,v)=>'<div style="flex:1; min-width:90px; background:var(--card,#1c2128); border-radius:12px; padding:10px 12px;"><div class="settings-note" style="margin:0;">'+t+'</div><div style="font-size:18px; font-weight:800; color:var(--text);">'+v+'</div></div>';
+      const rowsHtml = rs.map(function(o){
+        const mapUrl = 'https://www.google.com/maps?q=' + o.lat + ',' + o.lng;
+        const tags = [o.pay, o.goods].filter(Boolean).map(esc).join(' · ');
+        return `
+        <div class="vehicle-row ok">
+          <div class="bar"></div>
+          <div class="body">
+            <div class="who"><div class="nm">${esc(String(o.name||'Khách'))} · ${esc(String(o.phone))}</div>
+              <div class="upd">${esc(String(o.time))} · ${esc(String(o.driver||''))}${Number(o.minutes)>0?' · '+o.minutes+' phút':''}${Number(o.km)>0?' · '+o.km+' km':''}</div>
+              ${o.address?'<div class="upd">'+esc(String(o.address))+'</div>':''}
+              ${tags?'<div class="upd">'+tags+'</div>':''}${o.note?'<div class="upd">📝 '+esc(String(o.note))+'</div>':''}</div>
+            <div class="metrics"><div style="font-weight:800; color:var(--text);">${Number(o.bill)>0?fmtMoney(o.bill):''}</div><a href="${mapUrl}" target="_blank" class="d" style="color:var(--amber); text-decoration:none;">Bản đồ ›</a></div>
+          </div>
+        </div>`;
+      }).join('');
+      wrap.innerHTML = '<div style="display:flex; gap:8px; flex-wrap:wrap; padding:0 20px 14px;">' + card('Số đơn', rs.length) + card('Tổng tiền', fmtMoney(totalBill)) + card('Tiền mặt', fmtMoney(cash)) + card('TB giao', avgMin + ' phút') + card('TB xa', avgKm + ' km') + '</div><div class="vehicle-list" style="padding:0;">' + rowsHtml + '</div>';
+      return;
+    }
     const r = await apiGet('/api/tracking/orders/today');
     if(!r.ok || !r.data || !r.data.length){
       wrap.innerHTML = '<p class="settings-note">Chưa có đơn nào hôm nay.</p>';
