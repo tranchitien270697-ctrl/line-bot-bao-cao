@@ -372,6 +372,46 @@
 .lr .bar5{height:5px;border-radius:5px;background:rgba(150,160,180,.15);margin-top:9px;overflow:hidden}.lr .bar5 i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#f5a623,#ffcc66)}
 .lr.al{border-color:rgba(255,69,58,.45)}
 .empty5{margin:30px 16px;text-align:center;color:var(--muted);font-size:14px}
+
+/* ===== V6 revenue ===== */
+.rv-hero{margin:0 16px 14px;padding:20px 18px 18px;border-radius:24px;background:radial-gradient(120% 140% at 100% 0%,rgba(245,166,35,.30),transparent 55%),linear-gradient(160deg,#222b3f,#121722);border:1px solid rgba(255,255,255,.07);box-shadow:0 12px 32px rgba(0,0,0,.35);position:relative;overflow:hidden}
+.rv-hero .k{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:#aab3c5;font-weight:700}
+.rv-hero .big{font-size:36px;font-weight:900;letter-spacing:-1px;margin:6px 0 2px;line-height:1.1}
+.rv-hero .big small{font-size:16px;font-weight:700;color:#aab3c5;margin-left:4px}
+.rv-hero .sub{font-size:13px;color:#aab3c5;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rv-prog{margin-top:16px}
+.rv-prog .tr{height:10px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}
+.rv-prog .tr i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#f5a623,#ffd27a);box-shadow:0 0 14px rgba(245,166,35,.55)}
+.rv-prog .lb{display:flex;justify-content:space-between;font-size:12px;color:#aab3c5;margin-top:7px}
+.rv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 14px}
+.rv-k{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 14px 13px}
+.rv-k .l{font-size:12px;color:var(--muted);font-weight:600}
+.rv-k .v{font-size:19px;font-weight:800;margin:6px 0 6px;letter-spacing:-.3px}
+.rv-k .p{min-height:20px}
+.rv-ch{display:flex;gap:10px;overflow-x:auto;padding:2px 16px 14px;scrollbar-width:none}.rv-ch::-webkit-scrollbar{display:none}
+.rv-c{flex:0 0 auto;min-width:150px;max-width:190px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.rv-c .n{font-size:13px;font-weight:700;line-height:1.25;height:33px;overflow:hidden}
+.rv-c .d{font-size:16px;font-weight:800;margin-top:6px}
+.rv-c.up{border-color:rgba(52,199,89,.35);background:linear-gradient(180deg,rgba(52,199,89,.10),transparent)}.rv-c.up .d{color:var(--green)}
+.rv-c.dn{border-color:rgba(255,69,58,.35);background:linear-gradient(180deg,rgba(255,69,58,.10),transparent)}.rv-c.dn .d{color:var(--red)}
+.rv-chart{margin:0 16px 16px;padding:16px 14px 12px;border-radius:22px;background:var(--surface);border:1px solid var(--line)}
+.rv-chart .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.rv-chart .hd b{font-size:15px}
+.rv-chart .lg{display:flex;gap:10px;font-size:11px;color:var(--muted);white-space:nowrap}.rv-chart .hd b{white-space:nowrap}
+.rv-chart .lg i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.rv-tip{flex-direction:column;align-items:flex-start!important;gap:2px;min-height:58px;border-radius:14px;background:rgba(245,166,35,.10);border:1px solid rgba(245,166,35,.25);padding:8px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.rv-tip .a{font-size:12px;color:#c9a35a;font-weight:600}.rv-tip .b{font-size:18px;font-weight:800;color:var(--amber)}
+.rv-bars{position:relative;height:150px;display:flex;align-items:flex-end;gap:3px}
+.rv-bars .col{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative;cursor:pointer;min-width:0}
+.rv-bars .col .pv{position:absolute;bottom:0;left:8%;right:8%;border-radius:4px 4px 0 0;background:rgba(150,160,180,.22)}
+.rv-bars .col .tv{position:relative;width:78%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#ffc24d,#e08a00);transition:filter .15s}
+.rv-bars .col.mx .tv{background:linear-gradient(180deg,#5be08a,#1f9d55)}.rv-bars .col.mn .tv{background:linear-gradient(180deg,#ff8a80,#e0372b)}
+.rv-bars .col.sel .tv{filter:brightness(1.35);box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.rv-avg{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(255,255,255,.35);pointer-events:none}
+.rv-avg span{position:absolute;right:0;top:-17px;font-size:10px;color:#aab3c5;background:var(--surface);padding:0 4px}
+.rv-x{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px}
+.rv-mm{display:flex;gap:8px;margin-top:12px}.rv-mm div{flex:1;border-radius:12px;padding:9px 11px;font-size:12px;color:var(--muted)}.rv-mm b{display:block;font-size:14px;color:var(--text);margin-top:2px}
+.rv-mm .g{background:rgba(52,199,89,.09)}.rv-mm .r{background:rgba(255,69,58,.09)}
 </style>
 </head>
 <body>
@@ -1341,7 +1381,7 @@ async function renderMooncakeHome(){
       <div id="revMonthTabs" class="chiprow"></div>
       <div id="revHero"></div>
       <div id="monthInsights" style="padding:0 16px 14px;"></div>
-      <div id="revChart" style="padding:0 16px 14px;"></div>
+      <div id="revChart" style="padding:0;"></div>
       <div id="revList"><p class="settings-note">Đang tải…</p></div>
     `);
     document.getElementById('back').onclick = screenHome;
@@ -1376,71 +1416,39 @@ async function renderMooncakeHome(){
   }
 
   function renderRevenueChart(days, month){
-    const chartWrap = document.getElementById('revChart');
-    if(!chartWrap) return;
-    if(!days || !days.length){ chartWrap.innerHTML = ''; return; }
+    const wrapEl = document.getElementById('revChart');
+    if(!wrapEl) return;
+    if(!days || !days.length){ wrapEl.innerHTML = ''; return; }
     const parts = month.split('-').map(Number);
-    let py = parts[0], pm = parts[1] - 1;
-    if(pm < 1){ pm = 12; py -= 1; }
+    let py = parts[0], pm = parts[1] - 1; if(pm < 1){ pm = 12; py -= 1; }
     const prevMonth = py + '-' + String(pm).padStart(2,'0');
-    const allData = window.__revAll || [];
     const prevByDay = {};
-    allData.forEach(function(d){
-      if(d.date.slice(0,7) === prevMonth){ prevByDay[d.date.split('-')[2]] = Number(d.total)||0; }
-    });
-    const hasPrev = Object.keys(prevByDay).length > 0;
-    const vals = days.map(function(d){ return Number(d.total)||0; });
-    const thisMax = Math.max.apply(null, vals);
-    const thisMin = Math.min.apply(null, vals);
-    const prevVals = hasPrev ? Object.keys(prevByDay).map(function(k){ return prevByDay[k]; }) : [0];
-    const scaleMax = Math.max.apply(null, vals.concat(prevVals));
-    const n = days.length;
-    const barW = 100 / n;
-    const barGap = Math.min(0.4, barW * 0.1);
-    const subW = hasPrev ? (barW - barGap * 2) / 2 : (barW - barGap * 2);
-    const bars = days.map(function(d, i){
-      const val = vals[i];
-      const dayNum = d.date.split('-')[2];
-      const h = scaleMax > 0 ? (val / scaleMax * 82) : 0;
-      const x = i * barW + barGap;
-      const y = 92 - h;
-      const isMax = val === thisMax;
-      const isMin = val === thisMin && thisMin !== thisMax;
-      const color = isMax ? 'var(--green)' : (isMin ? 'var(--red)' : 'var(--amber)');
-      let rects = '<rect data-idx="' + i + '" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + subW.toFixed(2) + '" height="' + Math.max(h,0.5).toFixed(2) + '" fill="' + color + '" rx="0.4" style="cursor:pointer;"><title>Ngày ' + dayNum + ' (tháng này): ' + fmtVND(val) + '</title></rect>';
-      if(hasPrev){
-        const pv = prevByDay[dayNum] || 0;
-        const ph = scaleMax > 0 ? (pv / scaleMax * 82) : 0;
-        const px = x + subW + barGap;
-        const py2 = 92 - ph;
-        rects += '<rect x="' + px.toFixed(2) + '" y="' + py2.toFixed(2) + '" width="' + subW.toFixed(2) + '" height="' + Math.max(ph,0.3).toFixed(2) + '" fill="var(--muted2)" opacity="0.55" rx="0.4"><title>Ngày ' + dayNum + ' (tháng trước): ' + fmtVND(pv) + '</title></rect>';
-      }
-      return rects;
+    (window.__revAll || []).forEach(function(d){ if(d.date.slice(0,7) === prevMonth){ prevByDay[d.date.split('-')[2]] = Number(d.total)||0; } });
+    const asc = days.slice().sort(function(a,b){ return a.date < b.date ? -1 : 1; });
+    const vals = asc.map(function(d){ return Number(d.total)||0; });
+    const mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
+    const avg = vals.reduce(function(s,v){return s+v;},0) / vals.length;
+    const top = Math.max(mx, Math.max.apply(null, asc.map(function(d){ return prevByDay[d.date.split('-')[2]]||0; }))) * 1.08;
+    const cols = asc.map(function(d,i){
+      const dn = d.date.split('-')[2], v = vals[i], pv = prevByDay[dn]||0;
+      const cls = (v===mx?' mx':'') + ((v===mn && mn!==mx)?' mn':'');
+      return '<div class="col'+cls+'" data-i="'+i+'">'+(pv?'<div class="pv" style="height:'+(pv/top*100).toFixed(1)+'%"></div>':'')+'<div class="tv" style="height:'+Math.max(2,v/top*100).toFixed(1)+'%"></div></div>';
     }).join('');
-    const maxDay = days.find(function(d){ return Number(d.total) === thisMax; }) || days[0];
-    const minDay = days.find(function(d){ return Number(d.total) === thisMin; }) || days[0];
-    const legend = hasPrev ?
-      '<div style="display:flex; gap:14px; margin-top:8px; font-size:11px; color:var(--muted);">' +
-        '<span><span style="display:inline-block; width:8px; height:8px; background:var(--amber); border-radius:2px; margin-right:4px;"></span>Tháng này</span>' +
-        '<span><span style="display:inline-block; width:8px; height:8px; background:var(--muted2); opacity:0.55; border-radius:2px; margin-right:4px;"></span>Tháng trước</span>' +
-      '</div>' : '';
-    chartWrap.innerHTML =
-      '<div style="background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 10px 8px;">' +
-        '<div id="chartTapInfo" style="font-size:14px; font-weight:700; color:var(--amber); min-height:20px; margin-bottom:8px; text-align:center;">👆 Chạm vào cột để xem chi tiết</div>' +
-        '<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%; height:120px; display:block;">' + bars + '</svg>' +
-        legend +
-        '<div style="margin-top:8px; font-size:12px; color:var(--muted);">🟢 Cao nhất ' + fmtDayLabel(maxDay.date) + ': ' + fmtVND(thisMax) + '</div>' +
-        '<div style="font-size:12px; color:var(--muted);">🔴 Thấp nhất ' + fmtDayLabel(minDay.date) + ': ' + fmtVND(thisMin) + '</div>' +
-      '</div>';
-    const tapInfo = document.getElementById('chartTapInfo');
-    chartWrap.querySelectorAll('rect[data-idx]').forEach(function(rect){
-      rect.onclick = function(){
-        const idx = Number(rect.getAttribute('data-idx'));
-        const d = days[idx];
-        if(!d || !tapInfo) return;
-        tapInfo.textContent = 'Ngày ' + fmtDayLabel(d.date) + ': ' + fmtVND(Number(d.total)||0);
-      };
-    });
+    const mxD = asc[vals.indexOf(mx)], mnD = asc[vals.indexOf(mn)];
+    wrapEl.innerHTML = '<div class="rv-chart"><div class="hd"><b>Từng ngày</b><div class="lg"><span><i style="background:#f5a623"></i>Tháng này</span><span><i style="background:rgba(150,160,180,.5)"></i>Tháng trước</span></div></div>'+
+      '<div class="rv-tip" id="rvTip"><span class="a">👆 Chạm cột để xem ngày</span><span class="b">—</span></div>'+
+      '<div class="rv-bars" id="rvBars">'+cols+'<div class="rv-avg" style="bottom:'+(avg/top*100).toFixed(1)+'%"><span>TB '+Math.round(avg/1e6)+'tr</span></div></div>'+
+      '<div class="rv-x"><span>'+fmtDayLabel(asc[0].date)+'</span><span>'+fmtDayLabel(asc[Math.floor(asc.length/2)].date)+'</span><span>'+fmtDayLabel(asc[asc.length-1].date)+'</span></div>'+
+      '<div class="rv-mm"><div class="g">Cao nhất · '+fmtDayLabel(mxD.date)+'<b>'+fmtVND(mx)+'</b></div><div class="r">Thấp nhất · '+fmtDayLabel(mnD.date)+'<b>'+fmtVND(mn)+'</b></div></div></div>';
+    const tip = document.getElementById('rvTip');
+    function pick(i){
+      wrapEl.querySelectorAll('.col').forEach(function(c){ c.classList.toggle('sel', Number(c.dataset.i)===i); });
+      const d = asc[i], dn = d.date.split('-')[2], pv = prevByDay[dn];
+      const diff = pv ? ((vals[i]/pv-1)*100) : null;
+      tip.innerHTML = '<span class="a">Ngày '+fmtDayLabel(d.date)+(diff!==null?' · '+(diff>=0?'▲ +':'▼ ')+diff.toFixed(0)+'% so tháng trước':'')+'</span><span class="b">'+fmtVND(vals[i])+'</span>';
+    }
+    wrapEl.querySelectorAll('.col').forEach(function(c){ c.onclick = function(){ pick(Number(c.dataset.i)); }; });
+    pick(asc.length-1);
   }
 
   async function renderMonthInsights(month, days, targetId){
@@ -1564,7 +1572,26 @@ async function renderMooncakeHome(){
       gains.forEach(function(g){ quickHtml += '<div style="font-size:13px; color:var(--green); margin-bottom:2px;">▲ ' + esc(g.name) + ': +' + fmtVND(g.delta) + '</div>'; });
       losses.forEach(function(l){ quickHtml += '<div style="font-size:13px; color:var(--red); margin-bottom:2px;">▼ ' + esc(l.name) + ': ' + fmtVND(l.delta) + '</div>'; });
       const quickBlock = quickHtml ? '<div style="display:flex; gap:14px; margin-top:4px; flex-wrap:wrap;"><div style="flex:1; min-width:140px;"><div class="settings-note" style="margin-bottom:4px;">⚡ Đọc nhanh</div>' + quickHtml + '</div><div id="topProductsHomeCol" style="flex:1; min-width:140px;"><p class="settings-note">Đang tải...</p></div></div>' : '';
-      wrap.innerHTML = '<div style="background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px;">' + forecastHtml + cmpHtml + billHtml + quickBlock + '</div>';
+      if(elForecast){
+        wrap.innerHTML = '<div style="background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px;">' + forecastHtml + cmpHtml + billHtml + quickBlock + '</div>';
+      } else {
+        const prevFull = prevMonthDays.reduce(function(sum,d){ return sum+(Number(d.total)||0); },0);
+        const fcPct2 = prevFull>0 ? (forecast-prevFull)/prevFull*100 : null;
+        const pill = function(v){ return v===null||v===undefined?'<span class="pill n">—</span>':'<span class="pill '+(v>=0?'u':'d')+'">'+(v>=0?'▲ +':'▼ ')+Math.abs(v).toFixed(1).replace(/\.0$/,'')+'%</span>'; };
+        const prog = forecast>0 ? Math.min(100, grandTotal/forecast*100) : 0;
+        const hero = '<div class="rv-hero"><div class="k">Dự kiến hết tháng</div><div class="big">'+Math.round(forecast/1e6).toLocaleString('vi-VN')+'<small>triệu</small></div><div class="sub">'+pill(fcPct2)+'<span>so cả tháng trước ('+Math.round(prevFull/1e6).toLocaleString('vi-VN')+' tr)</span></div>'+
+          '<div class="rv-prog"><div class="tr"><i style="width:'+prog.toFixed(1)+'%"></i></div><div class="lb"><span>Đã thu '+Math.round(grandTotal/1e6).toLocaleString('vi-VN')+' tr ('+prog.toFixed(0)+'%)</span><span>'+N+'/'+daysInMonth+' ngày</span></div></div></div>';
+        const grid = '<div class="rv-grid">'+
+          '<div class="rv-k"><div class="l">TB mỗi ngày</div><div class="v">'+Math.round(avgPerDay/1e6*10)/10+' tr</div><div class="p">'+pill(prevMonthDays.length?(avgPerDay/(prevFull/prevMonthDays.length)-1)*100:null)+'</div></div>'+
+          '<div class="rv-k"><div class="l">So '+N+' ngày đầu T trước</div><div class="v">'+(pctVsPrev===null?'—':(pctVsPrev>=0?'+':'')+pctVsPrev+'%')+'</div><div class="p"><span class="pill n">'+Math.round(prevSameTotal/1e6).toLocaleString('vi-VN')+' tr</span></div></div>'+
+          '<div class="rv-k"><div class="l">Lượt bill</div><div class="v">'+curBillsTotal.toLocaleString('vi-VN')+'</div><div class="p">'+pill(billPct)+'</div></div>'+
+          '<div class="rv-k"><div class="l">TB mỗi bill</div><div class="v">'+(curAvgBill>0?Math.round(curAvgBill/1000)+'k':'—')+'</div><div class="p">'+pill(avgBillPct)+'</div></div></div>';
+        const gs = indDeltas.filter(function(x){ return x.delta>0; }).slice(0,4).map(function(g){ return '<div class="rv-c up"><div class="n">▲ '+esc(g.name)+'</div><div class="d">+'+Math.round(g.delta/1e6*10)/10+' tr</div></div>'; });
+        const ls = indDeltas.filter(function(x){ return x.delta<0; }).slice(-4).reverse().map(function(l){ return '<div class="rv-c dn"><div class="n">▼ '+esc(l.name)+'</div><div class="d">'+Math.round(l.delta/1e6*10)/10+' tr</div></div>'; });
+        const chips = gs.concat(ls).length ? '<div class="sec5"><span>Ngành hàng tăng / giảm so cùng kỳ</span></div><div class="rv-ch">'+gs.concat(ls).join('')+'</div>' : '';
+        wrap.style.padding = '0';
+        wrap.innerHTML = hero + grid + chips;
+      }
     } catch(e) {
       wrap.innerHTML = '';
     }
@@ -1587,7 +1614,7 @@ async function renderMooncakeHome(){
       const v = Number(d.total)||0;
       return lrow({tap:isDay, attr:isDay?'data-date="'+d.date+'"':'', name:label, val:fmtVND(v), sub:billRec?billRec.bills+' bill · TB '+fmtVND(billRec.avg):(isDay?'Bấm xem ngành hàng ›':''), right:avgD?('<span class="pill '+(v>=avgD?'u':'d')+'">'+(v>=avgD?'▲':'▼')+' '+Math.abs(Math.round((v/avgD-1)*100))+'% so TB</span>'):'', pct:v/mxD*100});
     }).join('');
-    var hh=document.getElementById('revHero'); if(hh) hh.innerHTML = hero5('Tổng tháng', fmtVND(monthTotal), '<span>'+days.length+' ngày · TB '+fmtVND(avgD)+'/ngày</span>');
+    var hh=document.getElementById('revHero'); var isCur=(month===new Date(Date.now()+7*3600*1000).toISOString().slice(0,7)); if(hh) hh.innerHTML = isCur ? '' : hero5('Tổng tháng', fmtVND(monthTotal), '<span>'+days.length+' ngày · TB '+fmtVND(avgD)+'/ngày</span>');
     listWrap.innerHTML = '<div class="sec5"><span>Theo ngày</span></div>' + rows + '<div style="height:24px"></div>';
     listWrap.querySelectorAll('[data-date]').forEach(function(el){
       el.onclick = function(){ screenRevenueDayDetail(el.dataset.date); };
