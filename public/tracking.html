@@ -287,6 +287,32 @@
   #payRow .btn, #goodsRow .btn{min-height:52px; font-size:16px;}
   #check{position:sticky; bottom:calc(10px + env(safe-area-inset-bottom)); box-shadow:0 6px 24px rgba(0,0,0,.45); z-index:5;}
   .screen{padding-bottom:90px;}
+
+  /* ===== V3: MAN CON DIEN THOAI ===== */
+  .back-row{position:sticky; top:0; z-index:30; background:rgba(13,17,23,.96); backdrop-filter:blur(8px); padding:10px 14px; border-bottom:1px solid var(--line); margin:0;}
+  .back-btn{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:0 18px; min-height:48px; display:inline-flex; align-items:center; font-size:17px;}
+  .landing-hero h1{font-size:26px; line-height:1.2;}
+  .landing-hero p, .settings-note{font-size:15px; line-height:1.45;}
+  label.field-label, label.settings-label{font-size:15px; font-weight:700; color:var(--text); margin:16px 0 8px; display:block;}
+  .vehicle-row .nm{font-size:17px; font-weight:700;}
+  .vehicle-row .upd{font-size:14px;}
+  .vehicle-row{padding-top:6px; padding-bottom:6px;}
+  .status-hero{padding:34px 20px;}
+  .status-hero .headline{font-size:24px;}
+  .big-go{display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:92px; border:none; border-radius:22px; font-size:24px; font-weight:800; background:var(--green,#2DBE6C); color:#052010; box-shadow:0 10px 30px rgba(45,190,108,.35); cursor:pointer; touch-action:manipulation;}
+  .big-go:active{transform:scale(.97);}
+  .elapsed{font-size:44px; font-weight:800; text-align:center; letter-spacing:1px; margin:6px 0 2px; color:var(--text); font-variant-numeric:tabular-nums;}
+  .chip3{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .chip3 .btn{padding:8px 4px; min-height:56px; font-size:16px; line-height:1.2; text-align:center;}
+  .money-preview{font-size:15px; color:var(--amber); font-weight:700; min-height:20px; margin-top:6px;}
+  .sec-step{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:800; letter-spacing:.8px; color:var(--muted); text-transform:uppercase; margin:20px 0 4px;}
+  .sec-step b{display:inline-flex; width:24px; height:24px; border-radius:50%; background:var(--amber); color:#1A1400; align-items:center; justify-content:center; font-size:13px;}
+  .order-card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:14px 16px; margin-bottom:10px;}
+  .order-card .top{display:flex; justify-content:space-between; align-items:baseline; gap:10px;}
+  .order-card .nm{font-size:18px; font-weight:800;}
+  .order-card .bill{font-size:19px; font-weight:800; color:var(--amber); white-space:nowrap;}
+  .order-card .meta{font-size:14px; color:var(--muted); margin-top:4px; line-height:1.4;}
+  .order-card .map{display:inline-flex; align-items:center; min-height:44px; margin-top:6px; color:var(--amber); font-weight:700; text-decoration:none; font-size:16px;}
 </style>
 </head>
 <body>
@@ -1795,51 +1821,29 @@ async function renderMooncakeHome(){
   function screenVehicleHub(){
     stopTimers();
     view = 'vehicle-hub';
+    const saved = getLocal('driver-name');
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
-      <div class="topbar">
-        <div class="brand">
-          <div class="name">Theo dõi xe giao hàng</div>
-          <div class="sub">5152 · Kế Sách</div>
-        </div>
-      </div>
-      <div class="landing-hero">
-        <h1>Giao hàng</h1>
-        <p>Bấm "Giao đơn ngay" để đi. Quản lý xem xe, ai cũng tra được khách.</p>
-      </div>
-      <div class="role-list">
-        <div class="role-card driver" id="go-quick" style="background:linear-gradient(135deg,#F5A623,#E0800F); color:#1A1400; border:none;">
-          <div class="dot" style="background:rgba(255,255,255,.35); color:#1A1400;">⚡</div>
-          <div class="txt"><strong style="color:#1A1400; font-size:18px;">Giao đơn ngay</strong><span style="color:#3a2a00;" id="quickSub">Bấm là đi</span></div>
-        </div>
-        <div class="role-card manager" id="go-manager">
-          <div class="dot">📍</div>
-          <div class="txt"><strong>Tôi là Quản lý</strong><span>Xem danh sách xe đang giao</span></div>
-        </div>
-        <div class="role-card lookup" id="go-lookup">
-          <div class="dot">🔍</div>
-          <div class="txt"><strong>Tra cứu khách hàng</strong><span>Tìm vị trí nhà khách theo SĐT</span></div>
-        </div>
-        <div class="role-card lookup" id="go-today-orders-public">
-          <div class="dot">📦</div>
-          <div class="txt"><strong>Đơn hôm nay</strong><span>Xem danh sách đơn đã giao hôm nay</span></div>
+      <div style="padding:16px 16px 0;">
+        <div class="landing-hero" style="padding:0 0 12px;"><h1>🛵 Giao hàng</h1></div>
+        <button class="big-go" id="go-quick" style="background:linear-gradient(135deg,#F5A623,#E0800F); color:#1A1400; box-shadow:0 10px 30px rgba(245,166,35,.35);">⚡ GIAO ĐƠN NGAY</button>
+        <p class="settings-note" style="text-align:center; margin-top:8px;">${saved ? 'Tài xế: <b>' + esc(saved) + '</b> · <u id="chg" style="cursor:pointer;">đổi tên</u>' : 'Lần đầu sẽ hỏi tên của bạn'}</p>
+        <div class="sq-grid" style="margin-top:14px;">
+          <div class="sq" id="go-today-orders-public"><div class="si g">📦</div><div class="sn">Đơn hôm nay</div></div>
+          <div class="sq" id="go-lookup"><div class="si b">🔍</div><div class="sn">Tra khách</div></div>
+          <div class="sq" id="go-manager"><div class="si a">📍</div><div class="sn">Quản lý xe</div></div>
         </div>
       </div>
     `);
     document.getElementById('back').onclick = screenHome;
-    (function(){
-      const saved = getLocal('driver-name');
-      if(saved){ const q = document.getElementById('quickSub'); if(q) q.textContent = 'Tài xế: ' + saved;
-        const rl = document.querySelector('.role-list');
-        if(rl){ const a = document.createElement('div'); a.className = 'settings-note'; a.style.cssText = 'text-align:center;padding:8px;text-decoration:underline;cursor:pointer;'; a.textContent = 'Đổi tên tài xế'; a.onclick = () => screenDriverSetup(); rl.appendChild(a); } }
-      document.getElementById('go-quick').onclick = () => {
-        const nm = getLocal('driver-name');
-        if(!nm){ screenDriverSetup(); return; }
-        driverName = nm; delivering = false;
-        screenDriverActive();
-        setTimeout(() => { const b = document.getElementById('godeliver'); if(b) b.click(); }, 50);
-      };
-    })();
+    const chg = document.getElementById('chg'); if(chg) chg.onclick = () => screenDriverSetup();
+    document.getElementById('go-quick').onclick = () => {
+      const nm = getLocal('driver-name');
+      if(!nm){ screenDriverSetup(); return; }
+      driverName = nm; delivering = false;
+      screenDriverActive();
+      setTimeout(() => { const b = document.getElementById('godeliver'); if(b) b.click(); }, 50);
+    };
     document.getElementById('go-manager').onclick = () => screenManagerPin();
     document.getElementById('go-lookup').onclick = () => screenLookup();
     document.getElementById('go-today-orders-public').onclick = () => screenTodayOrders();
@@ -1852,13 +1856,12 @@ async function renderMooncakeHome(){
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
       <div class="screen">
         <div class="landing-hero" style="padding-left:0;padding-right:0;">
-          <h1>Chia sẻ vị trí xe</h1>
-          <p>Nhập tên hoặc biển số xe để quản lý nhận ra xe của anh/chị trong danh sách.</p>
+          <h1>Bạn tên gì?</h1>
+          <p>Gõ tên (hoặc tên + biển số xe). Chỉ hỏi 1 lần, lần sau tự nhớ.</p>
         </div>
-        <label class="field-label" for="dname">Tên tài xế / biển số xe</label>
-        <input type="text" id="dname" placeholder="VD: Anh Tâm - 65B1-123.45" value="${esc(saved||'')}">
-        <div class="btn-row">
-          <button class="btn btn-primary" id="start">Bắt đầu chia sẻ vị trí</button>
+        <input type="text" id="dname" autocomplete="off" placeholder="VD: Tâm" value="${esc(saved||'')}">
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn btn-primary" id="start" style="min-height:64px; font-size:19px;">Xong, vào giao hàng ›</button>
         </div>
       </div>
     `);
@@ -1870,6 +1873,7 @@ async function renderMooncakeHome(){
       setLocal('driver-name', val);
       delivering = false;
       screenDriverActive();
+      setTimeout(() => { const b = document.getElementById('godeliver'); if(b) b.click(); }, 50);
     };
   }
 
@@ -1884,10 +1888,10 @@ async function renderMooncakeHome(){
           <div class="detail" id="detail">${esc(driverName)}</div>
         </div>
         <div class="btn-row">
-          <button class="btn btn-blue" id="godeliver">Bắt đầu giao hàng</button>
-          <button class="btn btn-stop" id="stop">Dừng chia sẻ</button>
+          <button class="big-go" id="godeliver" style="background:var(--blue); color:#081226; box-shadow:none;">🛵 Bắt đầu giao</button>
+          <button class="btn btn-outline" id="stop" style="margin-top:10px;">Dừng chia sẻ</button>
         </div>
-        <p class="settings-note">Giữ trang này mở trên điện thoại trong lúc giao hàng. Vị trí được cập nhật khoảng mỗi 12 giây.</p>
+        <p class="settings-note">Giữ trang này mở trong lúc giao hàng.</p>
       </div>
     `);
     document.getElementById('back').onclick = () => { stopSharing(); screenVehicleHub(); };
@@ -1924,18 +1928,22 @@ async function renderMooncakeHome(){
         <div class="status-hero delivering" id="hero">
           <div class="pulse-wrap"><div class="pulse-ring"></div><div class="pulse-dot"></div></div>
           <div class="headline" id="headline">Đang giao hàng</div>
+          <div class="elapsed" id="elapsed">0:00</div>
           <div class="detail" id="detail">${esc(driverName)}</div>
         </div>
-        <div class="btn-row">
-          <button class="btn btn-primary" id="arrive">Đã đến nơi — Hoàn tất</button>
-          <button class="btn btn-outline" id="cancel">Hủy chuyến giao này</button>
+        <div class="btn-row" style="margin-top:16px;">
+          <button class="big-go" id="arrive">✅ ĐÃ TỚI NƠI</button>
+          <button class="btn btn-outline" id="cancel" style="margin-top:12px;">Hủy chuyến này</button>
         </div>
-        <p class="settings-note">Khi tới nhà khách, bấm "Đã đến nơi" để lưu vị trí và ảnh nhà khách cho lần giao sau.</p>
+        <p class="settings-note" style="text-align:center;">Tới nhà khách thì bấm nút xanh để ghi đơn.</p>
       </div>
     `);
     document.getElementById('back').onclick = () => { stopSharing(); screenVehicleHub(); };
     document.getElementById('cancel').onclick = () => { delivering = false; deliveryStart = null; screenDriverActive(); };
-    document.getElementById('arrive').onclick = () => screenArrive();
+    document.getElementById('arrive').onclick = () => { if(window.__elT) clearInterval(window.__elT); screenArrive(); };
+    if(window.__elT) clearInterval(window.__elT);
+    const tickEl = () => { const e = document.getElementById('elapsed'); if(!e){ clearInterval(window.__elT); return; } const sec = Math.max(0, Math.floor((Date.now() - deliveryStart)/1000)); e.textContent = Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); };
+    tickEl(); window.__elT = setInterval(tickEl, 1000);
   }
 
   function startSharing(){
@@ -1990,22 +1998,26 @@ async function renderMooncakeHome(){
           <h1>Xác nhận giao hàng</h1>
           <p>Nhập thông tin đơn, rồi bấm hoàn tất.</p>
         </div>
+        <div class="sec-step"><b>1</b> Khách</div>
         <label class="settings-label">Số điện thoại khách *</label>
         <input type="tel" id="phone" class="input" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="VD: 0909 123 456" value="${esc(ex.phone||'')}">
-        <label class="settings-label" style="margin-top:10px;">Tên khách</label>
+        <label class="settings-label">Tên khách</label>
         <input type="text" id="cname" class="input" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="VD: Chị Lan" value="${esc(ex.name||'')}">
-        <label class="settings-label" style="margin-top:10px;">Địa chỉ</label>
+        <label class="settings-label">Địa chỉ</label>
         <input type="text" id="caddr" class="input" autocomplete="off" enterkeyhint="next" placeholder="VD: 12 Hương Lộ 6, ấp 3" value="${esc(ex.address||'')}">
-        <label class="settings-label" style="margin-top:10px;">Tiền bill (đ)</label>
+        <div class="sec-step"><b>2</b> Tiền</div>
+        <label class="settings-label">Tiền bill (đ)</label>
         <input type="tel" id="cbill" class="input" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="VD: 250000" value="${ex.bill?esc(String(ex.bill)):''}">
-        <label class="settings-label" style="margin-top:10px;">Thanh toán</label>
-        <div class="chip-row" id="payRow" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
-        <label class="settings-label" style="margin-top:10px;">Loại hàng</label>
-        <div class="chip-row" id="goodsRow" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
-        <label class="settings-label" style="margin-top:10px;">Ghi chú</label>
+        <div class="money-preview" id="billPrev"></div>
+        <label class="settings-label">Thanh toán</label>
+        <div class="chip-row chip3" id="payRow"></div>
+        <div class="sec-step"><b>3</b> Hàng</div>
+        <label class="settings-label">Loại hàng</label>
+        <div class="chip-row chip3" id="goodsRow"></div>
+        <label class="settings-label">Ghi chú (nếu có)</label>
         <input type="text" id="cnote" class="input" autocomplete="off" enterkeyhint="done" placeholder="VD: gọi trước khi tới" value="${esc(ex.note||'')}">
         <div class="btn-row" style="margin-top:14px;">
-          <button class="btn btn-primary" id="check">Kiểm tra & Hoàn tất</button>
+          <button class="btn btn-primary" id="check" style="min-height:64px; font-size:19px;">✅ Hoàn tất đơn</button>
         </div>
         <p class="settings-note" id="status"></p>
         <div id="confirmBox"></div>
@@ -2013,13 +2025,16 @@ async function renderMooncakeHome(){
     `);
     function chips(rowId, opts, key){
       const row = document.getElementById(rowId);
-      row.innerHTML = opts.map(o => '<button type="button" class="btn btn-outline" data-v="' + esc(o) + '" style="flex:1; min-width:90px; padding:10px 6px;">' + esc(o) + '</button>').join('');
+      row.innerHTML = opts.map(o => '<button type="button" class="btn btn-outline" data-v="' + esc(o) + '">' + esc(o) + '</button>').join('');
       function paint(){ row.querySelectorAll('button').forEach(b => { const on = (orderExtra[key] === b.getAttribute('data-v')); b.style.background = on ? 'var(--amber)' : ''; b.style.color = on ? '#1A1400' : ''; }); }
       row.querySelectorAll('button').forEach(b => { b.onclick = () => { orderExtra[key] = (orderExtra[key] === b.getAttribute('data-v')) ? '' : b.getAttribute('data-v'); paint(); }; });
       paint();
     }
     chips('payRow', ['Tiền mặt','Chuyển khoản','Đã trả trước'], 'pay');
     chips('goodsRow', ['Fresh','FMCG','Cả hai'], 'goods');
+    (function(){ const bi = document.getElementById('cbill'), bp = document.getElementById('billPrev');
+      const upd = () => { const n = Number(String(bi.value).replace(/[^0-9]/g,'')); bp.textContent = n ? '= ' + n.toLocaleString('vi-VN') + ' đ' : ''; };
+      bi.addEventListener('input', upd); upd(); })();
     document.getElementById('phone').onblur = async () => {
       const ph = normPhone(document.getElementById('phone').value);
       if(ph.length < 9) return;
@@ -2363,7 +2378,7 @@ async function renderMooncakeHome(){
     const today = new Date();
     const label = today.getDate() + '/' + (today.getMonth()+1);
     render(`
-      <div class="back-row"><button class="back-btn" id="back">← Xe giao hàng</button></div>
+      <div class="back-row"><button class="back-btn" id="back">← Giao hàng</button></div>
       <div class="landing-hero" style="padding-left:0;padding-right:0;">
         <h1>Đơn hôm nay (${label})</h1>
         <p>Danh sách các đơn đã giao hôm nay.</p>
@@ -2383,23 +2398,18 @@ async function renderMooncakeHome(){
       const withKm = rs.filter(o=>Number(o.km)>0);
       const avgKm = withKm.length ? (withKm.reduce((a,o)=>a+Number(o.km),0)/withKm.length).toFixed(1) : '0';
       const cash = rs.filter(o=>o.pay==='Tiền mặt').reduce((a,o)=>a+(Number(o.bill)||0),0);
-      const card = (t,v)=>'<div style="flex:1; min-width:90px; background:var(--card,#1c2128); border-radius:12px; padding:10px 12px;"><div class="settings-note" style="margin:0;">'+t+'</div><div style="font-size:18px; font-weight:800; color:var(--text);">'+v+'</div></div>';
+      const card = (t,v)=>'<div style=" background:var(--card,#1c2128); border-radius:12px; padding:10px 12px;"><div class="settings-note" style="margin:0;">'+t+'</div><div style="font-size:18px; font-weight:800; color:var(--text);">'+v+'</div></div>';
       const rowsHtml = rs.map(function(o){
         const mapUrl = 'https://www.google.com/maps?q=' + o.lat + ',' + o.lng;
         const tags = [o.pay, o.goods].filter(Boolean).map(esc).join(' · ');
         return `
-        <div class="vehicle-row ok">
-          <div class="bar"></div>
-          <div class="body">
-            <div class="who"><div class="nm">${esc(String(o.name||'Khách'))} · ${esc(String(o.phone))}</div>
-              <div class="upd">${esc(String(o.time))} · ${esc(String(o.driver||''))}${Number(o.minutes)>0?' · '+o.minutes+' phút':''}${Number(o.km)>0?' · '+o.km+' km':''}</div>
-              ${o.address?'<div class="upd">'+esc(String(o.address))+'</div>':''}
-              ${tags?'<div class="upd">'+tags+'</div>':''}${o.note?'<div class="upd">📝 '+esc(String(o.note))+'</div>':''}</div>
-            <div class="metrics"><div style="font-weight:800; color:var(--text);">${Number(o.bill)>0?fmtMoney(o.bill):''}</div><a href="${mapUrl}" target="_blank" class="d" style="color:var(--amber); text-decoration:none;">Bản đồ ›</a></div>
-          </div>
+        <div class="order-card">
+          <div class="top"><div class="nm">${esc(String(o.name||'Khách'))}</div><div class="bill">${Number(o.bill)>0?fmtMoney(o.bill):''}</div></div>
+          <div class="meta">📞 ${esc(String(o.phone))}${o.address?'<br>📍 '+esc(String(o.address)):''}<br>🕐 ${esc(String(o.time))}${Number(o.minutes)>0?' · '+o.minutes+' phút':''}${Number(o.km)>0?' · '+o.km+' km':''} · ${esc(String(o.driver||''))}${tags?'<br>'+tags:''}${o.note?'<br>📝 '+esc(String(o.note)):''}</div>
+          <a class="map" href="${mapUrl}" target="_blank">🧭 Bản đồ ›</a>
         </div>`;
       }).join('');
-      wrap.innerHTML = '<div style="display:flex; gap:8px; flex-wrap:wrap; padding:0 20px 14px;">' + card('Số đơn', rs.length) + card('Tổng tiền', fmtMoney(totalBill)) + card('Tiền mặt', fmtMoney(cash)) + card('TB giao', avgMin + ' phút') + card('TB xa', avgKm + ' km') + '</div><div class="vehicle-list" style="padding:0;">' + rowsHtml + '</div>';
+      wrap.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 16px 14px;">' + card('Số đơn', rs.length) + card('Tổng tiền', fmtMoney(totalBill)) + card('Tiền mặt', fmtMoney(cash)) + card('TB giao', avgMin + ' phút') + card('TB xa', avgKm + ' km') + '</div><div style="padding:0 16px;">' + rowsHtml + '</div>';
       return;
     }
     const r = await apiGet('/api/tracking/orders/today');
