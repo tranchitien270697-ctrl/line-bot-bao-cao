@@ -11,7 +11,6 @@
 <meta name="apple-mobile-web-app-title" content="BHX 5152">
 <link rel="apple-touch-icon" href="/icon.svg">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap');
 
   :root{
     --bg:#14171D;
@@ -324,6 +323,28 @@
   .chip4{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
   .chip4 .btn, .chip3 .btn{min-height:48px; padding:6px 2px; font-size:16px;}
   #check{margin-top:2px;}
+
+  /* ===== V4: DONG BO GIAO DIEN ===== */
+  :root{--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+  html,body,button,input,textarea,select,.num{font-family:var(--font)!important;}
+  .back-row{backdrop-filter:none!important; -webkit-backdrop-filter:none!important; background:var(--bg)!important;}
+  .landing-hero{padding-left:20px!important; padding-right:20px!important;}
+  .landing-hero h1{font-weight:800; letter-spacing:-.3px;}
+  #app.in{animation:scrIn .16s ease-out;}
+  @keyframes scrIn{from{opacity:0; transform:translateY(8px);}to{opacity:1; transform:none;}}
+  .ic{width:1em; height:1em; display:inline-block; vertical-align:-.15em; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none;}
+  .si .ic, .qi .ic{width:26px; height:26px;}
+  .si.g{color:#3DDC84;} .si.b{color:#5AA9FF;} .si.r{color:#FF7A70;} .si.a{color:#F5A623;} .si.p{color:#B79CFF;}
+  .qi .ic{color:var(--amber);}
+  .hero-giao .ico .ic{width:34px; height:34px; color:#1A1400; stroke-width:2.2;}
+  .hero-btn{display:flex; align-items:center; justify-content:center; gap:10px;}
+  .hero-btn .ic, .big-go .ic, .btn .ic{width:22px; height:22px;}
+  .back-btn .ic{width:20px; height:20px; margin-right:6px;}
+  .chip .ic{width:14px; height:14px; margin-right:4px;}
+  .sq, .quick, .vehicle-row, .order-card, .hero-giao{transition:transform .08s ease, background .15s;}
+  .settings-note.loading, .loading-sk{background:linear-gradient(90deg,var(--surface) 25%,#262b36 50%,var(--surface) 75%); background-size:200% 100%; animation:shim 1.2s infinite; border-radius:12px; min-height:56px; color:transparent;}
+  @keyframes shim{to{background-position:-200% 0;}}
+  .quick-row{grid-template-columns:repeat(auto-fit,minmax(0,1fr));}
 </style>
 </head>
 <body>
@@ -432,7 +453,39 @@
   let lastKnownPos = null;
 
   const app = document.getElementById('app');
-  function render(html){ app.innerHTML = html; }
+  const ICONS = {
+    truck:'<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+    bolt:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    box:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+    pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+    chart:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+    trend:'<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>',
+    clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    leaf:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+    shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    back:'<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+    check:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+    dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    nav:'<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
+    users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    archive:'<polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/>'
+  };
+  function ic(n){ return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n]||'') + '</svg>'; }
+  const ID_ICON = {'go-revenue':'chart','go-industry-health':'trend','go-fresh-health':'leaf','go-loss-fresh':'trash','go-loss-fmcg':'archive','go-attendance':'clock','go-staffmap':'pin','q-today':'box','q-lookup':'search','q-map':'pin','go-today-orders-public':'box','go-lookup':'search','go-manager':'shield'};
+  function iconify(){
+    Object.keys(ID_ICON).forEach(id => { const el = document.getElementById(id); if(!el) return; const t = el.querySelector('.si, .qi'); if(t && !t.querySelector('svg')) t.innerHTML = ic(ID_ICON[id]); });
+    const hi = app.querySelector('.hero-giao .ico'); if(hi && !hi.querySelector('svg')) hi.innerHTML = ic('truck');
+    app.querySelectorAll('.hero-btn, #go-quick, #arrive, #check, #godeliver').forEach(b => { if(b.querySelector('svg')) return; const t = b.textContent.trim(); const m = {'q-now':'bolt','go-quick':'bolt','arrive':'check','check':'check','godeliver':'truck'}[b.id]; if(m){ b.innerHTML = ic(m) + '<span>' + t.replace(/^[^\wÀ-ỹ]+/u,'') + '</span>'; b.style.gap = '10px'; } });
+    app.querySelectorAll('.back-btn').forEach(b => { if(b.querySelector('svg')) return; b.innerHTML = ic('back') + '<span>' + b.textContent.replace(/^←\s*/,'') + '</span>'; });
+  }
+  function render(html){
+    app.innerHTML = html;
+    try{ iconify(); }catch(e){}
+    app.classList.remove('in'); void app.offsetWidth; app.classList.add('in');
+    window.scrollTo(0,0);
+  }
 
   // ---------- TRANG CHU (HUB) ----------
   async function screenHome(){
@@ -445,8 +498,8 @@
         <span class="chip">📅 <span id="cardSolar">…</span></span>
         <span class="chip">🏮 <span id="cardLunar">…</span></span>
         <span class="chip brand">Bách Hóa Xanh Kế Sách</span>
-        <span class="chip" id="locChip" style="cursor:pointer;">📍 …</span>
-        <span class="chip" id="installChip" style="cursor:pointer;">📲 Cài app</span>
+        <span class="chip" id="locChip" style="cursor:pointer;">…</span>
+        <span class="chip" id="installChip" style="cursor:pointer;"></span>
       </div>
       <div class="hero-giao" id="go-vehicle">
         <div class="row">
@@ -486,7 +539,8 @@
       <div style="height:24px;"></div>
     `);
     document.getElementById('go-vehicle').onclick = () => screenVehicleHub();
-    if(isManager()){ const g = document.querySelector('.sq-grid'); if(g){ const t = document.createElement('div'); t.className = 'sq'; t.id = 'go-staffmap'; t.innerHTML = '<div class="si g">📍</div><div class="sn">Vị trí NV</div>'; g.insertBefore(t, g.firstChild); t.onclick = () => screenStaffMap(); } }
+    if(isManager()){ const g = document.querySelector('.quick-row'); if(g){ const t = document.createElement('div'); t.className = 'quick'; t.id = 'q-map'; t.innerHTML = '<span class="qi"></span><span class="qt">Vị trí NV</span>'; g.appendChild(t); iconify(); t.onclick = () => screenStaffMap(); } }
+    document.getElementById('installChip').innerHTML = ic('dl') + 'Cài app';
     paintLocChip();
     document.getElementById('locChip').onclick = () => { if(!window.__locOk) pingPresence(true); };
     document.getElementById('installChip').onclick = () => screenInstall();
@@ -1842,11 +1896,11 @@ async function renderMooncakeHome(){
     const saved = getLocal('driver-name');
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
-      <div style="padding:16px 16px 0;">
-        <div class="landing-hero" style="padding:0 0 12px;"><h1>🛵 Giao hàng</h1></div>
+      <div style="padding:16px 20px 0;">
+        <div class="landing-hero" style="padding:0 0 12px!important;"><h1>Giao hàng</h1></div>
         <button class="big-go" id="go-quick" style="background:linear-gradient(135deg,#F5A623,#E0800F); color:#1A1400; box-shadow:0 10px 30px rgba(245,166,35,.35);">⚡ GIAO ĐƠN NGAY</button>
         <p class="settings-note" style="text-align:center; margin-top:8px;">${saved ? 'Tài xế: <b>' + esc(saved) + '</b> · <u id="chg" style="cursor:pointer;">đổi tên</u>' : 'Lần đầu sẽ hỏi tên của bạn'}</p>
-        <div class="sq-grid" style="margin-top:14px;">
+        <div class="sq-grid" style="margin-top:14px; padding:0;">
           <div class="sq" id="go-today-orders-public"><div class="si g">📦</div><div class="sn">Đơn hôm nay</div></div>
           <div class="sq" id="go-lookup"><div class="si b">🔍</div><div class="sn">Tra khách</div></div>
           <div class="sq" id="go-manager"><div class="si a">📍</div><div class="sn">Quản lý xe</div></div>
@@ -1925,16 +1979,17 @@ async function renderMooncakeHome(){
   async function logOrder(phone, lat, lng){
     const now = new Date();
     const dateStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
-    try { await apiPost('/api/tracking/order', { date: dateStr, phone: phone, lat: lat, lng: lng, driver: driverName }); } catch(e) {}
-    try {
-      const ex = orderExtra || {};
-      const mins = deliveryStart ? Math.max(0, Math.round((Date.now() - deliveryStart) / 60000)) : 0;
-      let km = 0;
-      if(storeConfig && storeConfig.lat && lat){ km = Math.round(haversineKm(lat, lng, storeConfig.lat, storeConfig.lng) * 10) / 10; }
-      await apiPost('/api/delivery', { date: dateStr, time: hhmm(now), phone: phone, lat: lat, lng: lng, driver: driverName,
-        name: ex.name || '', address: ex.address || '', bill: ex.bill || 0, pay: ex.pay || '', goods: ex.goods || '', note: ex.note || '',
-        startAt: deliveryStart ? hhmm(deliveryStart) : '', arriveAt: hhmm(now), minutes: mins, km: km });
-    } catch(e) {}
+    const ex = orderExtra || {};
+    const mins = deliveryStart ? Math.max(0, Math.round((Date.now() - deliveryStart) / 60000)) : 0;
+    let km = 0;
+    if(storeConfig && storeConfig.lat && lat){ km = Math.round(haversineKm(lat, lng, storeConfig.lat, storeConfig.lng) * 10) / 10; }
+    const d = { date: dateStr, time: hhmm(now), phone: phone, lat: lat, lng: lng, driver: driverName,
+      name: ex.name || '', address: ex.address || '', bill: ex.bill || 0, pay: ex.pay || '', goods: ex.goods || '', note: ex.note || '',
+      startAt: deliveryStart ? hhmm(deliveryStart) : '', arriveAt: hhmm(now), minutes: mins, km: km };
+    apiPost('/api/tracking/order', { date: dateStr, phone: phone, lat: lat, lng: lng, driver: driverName }).catch(function(){});
+    let r = await apiPost('/api/delivery', d);
+    if(!r.ok){ await new Promise(res => setTimeout(res, 1500)); r = await apiPost('/api/delivery', d); }
+    if(!r.ok){ const q = qGet(); q.push({d: d, t: Date.now()}); qSet(q); paintNet('📥 Chưa có mạng: đã lưu đơn trong máy, sẽ tự gửi lại'); setTimeout(() => paintNet(), 4000); }
   }
 
   function screenDriverActive2(){
@@ -2089,6 +2144,7 @@ async function renderMooncakeHome(){
     }
     document.getElementById('back').onclick = screenDriverActive2;
     document.getElementById('check').onclick = async () => {
+      const cb = document.getElementById('check'); if(cb.dataset.busy) return; cb.dataset.busy = '1'; setTimeout(() => { delete cb.dataset.busy; }, 4000);
       collectExtra();
       const phone = normPhone(document.getElementById('phone').value);
       const statusEl = document.getElementById('status');
@@ -2113,6 +2169,7 @@ async function renderMooncakeHome(){
           </div>
         `;
         document.getElementById('confirmYes').onclick = async () => {
+          if(window.__cy) return; window.__cy = 1; setTimeout(() => { window.__cy = 0; }, 4000);
           confirmBox.innerHTML = '';
           statusEl.textContent = 'Đang hoàn tất…';
           try {
@@ -2454,7 +2511,7 @@ async function renderMooncakeHome(){
           <a class="map" href="${mapUrl}" target="_blank">🧭 Bản đồ ›</a>
         </div>`;
       }).join('');
-      wrap.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 16px 14px;">' + card('Số đơn', rs.length) + card('Tổng tiền', fmtMoney(totalBill)) + card('Tiền mặt', fmtMoney(cash)) + card('TB giao', avgMin + ' phút') + card('TB xa', avgKm + ' km') + '</div><div style="padding:0 16px;">' + rowsHtml + '</div>';
+      wrap.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 20px 14px;">' + card('Số đơn', rs.length) + card('Tổng tiền', fmtMoney(totalBill)) + card('Tiền mặt', fmtMoney(cash)) + card('TB giao', avgMin + ' phút') + card('TB xa', avgKm + ' km') + '</div><div style="padding:0 20px;">' + rowsHtml + '</div>';
       return;
     }
     const r = await apiGet('/api/tracking/orders/today');
@@ -2576,7 +2633,7 @@ async function screenManagerCustomers(){
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
       <div class="screen">
         <div class="landing-hero" style="padding-left:0;padding-right:0;">
-          <h1>🔍 Tra khách</h1>
+          <h1>Tra khách</h1>
           <p>Gõ tên hoặc số điện thoại (thiếu số cũng được) — chạm vào khách để xem.</p>
         </div>
         <input type="text" id="q" inputmode="text" autocomplete="off" autocapitalize="none" enterkeyhint="search" placeholder="Gõ tên hoặc SĐT…" style="font-size:20px;padding:16px;">
@@ -2704,6 +2761,41 @@ async function screenManagerCustomers(){
     if(refreshTimer){ clearInterval(refreshTimer); refreshTimer = null; }
   }
 
+  // ---------- ON DINH: hang doi don khi mat mang, thanh bao mang, cap nhat ban moi ----------
+  function qGet(){ return getLocal('order-queue') || []; }
+  function qSet(a){ setLocal('order-queue', a); paintNet(); }
+  let netBar = null;
+  function paintNet(msg){
+    if(!netBar){ netBar = document.createElement('div'); netBar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:12px 16px calc(12px + env(safe-area-inset-bottom));font-weight:700;font-size:15px;text-align:center;display:none;'; document.body.appendChild(netBar); }
+    const n = qGet().length;
+    let t = msg || '', bg = '#E0800F', fg = '#1A1400';
+    if(!t){
+      if(!navigator.onLine){ t = '📡 Mất mạng' + (n ? ' · ' + n + ' đơn chờ gửi, sẽ tự gửi khi có mạng' : ' · app vẫn mở, có mạng sẽ tự chạy lại'); bg = '#E5534B'; fg = '#fff'; }
+      else if(n){ t = '⏳ Đang gửi lại ' + n + ' đơn…'; }
+    }
+    netBar.textContent = t; netBar.style.background = bg; netBar.style.color = fg; netBar.style.display = t ? 'block' : 'none';
+  }
+  async function flushQueue(){
+    if(flushQueue.busy) return; const q = qGet(); if(!q.length) { paintNet(); return; }
+    flushQueue.busy = true;
+    try{
+      const rest = [];
+      for(const it of q){ const r = await apiPost('/api/delivery', it.d); if(!r.ok) rest.push(it); }
+      const sent = q.length - rest.length; qSet(rest);
+      if(sent){ paintNet('✅ Đã gửi ' + sent + ' đơn chờ'); setTimeout(() => paintNet(), 3000); }
+    } finally { flushQueue.busy = false; }
+  }
+  window.addEventListener('online', () => { paintNet(); flushQueue(); pingPresence(true); });
+  window.addEventListener('offline', () => paintNet());
+  setInterval(flushQueue, 30000);
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('/sw.js').catch(function(){});
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if(e.data !== 'updated' || view === 'arrive' || view === 'driver-delivering') return;
+      paintNet('🔄 Có bản mới — chạm để tải lại'); netBar.style.cursor = 'pointer'; netBar.style.background = '#2DBE6C'; netBar.style.color = '#052010'; netBar.onclick = () => location.reload();
+    });
+  }
+
   // ---------- GIU MAN HINH SANG KHI DANG GIAO ----------
   let wakeLock = null;
   async function keepAwake(on){
@@ -2730,7 +2822,7 @@ async function screenManagerCustomers(){
     mapMarkers = {}; mapFitted = false;
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
-      <div style="padding:10px 12px 0;">
+      <div style="padding:12px 20px 0;">
         <div id="smSum" class="settings-note" style="margin:0 0 8px; font-weight:700; color:var(--text);">Đang tải…</div>
         <div id="smap" style="height:46vh; min-height:280px; border-radius:16px; overflow:hidden; border:1px solid var(--line); background:var(--surface);"></div>
         <div id="smList" style="margin-top:10px;"></div>
@@ -2798,9 +2890,9 @@ async function screenManagerCustomers(){
   function isManager(){ return getLocal('role') === 'manager'; }
   function paintLocChip(){
     const c = document.getElementById('locChip'); if(!c) return;
-    if(isManager()){ c.textContent = '👔 ' + ((getLocal('staff')||{}).name || 'Quản lý'); return; }
-    if(window.__locOk){ c.textContent = '📍 Đang chia sẻ vị trí'; c.style.color = 'var(--green)'; }
-    else { c.textContent = '⚠️ Chưa có vị trí — bấm để bật'; c.style.color = 'var(--red)'; }
+    if(isManager()){ c.innerHTML = ic('shield') + esc((getLocal('staff')||{}).name || 'Quản lý'); return; }
+    if(window.__locOk){ c.innerHTML = ic('pin') + 'Đang chia sẻ vị trí'; c.style.color = 'var(--green)'; }
+    else { c.innerHTML = ic('pin') + 'Chưa có vị trí — bấm để bật'; c.style.color = 'var(--red)'; }
   }
   function setLocState(ok, code){
     window.__locOk = !!ok;
@@ -2932,6 +3024,7 @@ async function screenManagerCustomers(){
 
   async function boot(){
     fetch('/api/visit', {method:'POST'}).catch(function(){});
+    paintNet(); flushQueue();
     if(isManager()){ screenHome(); return; }
     const nm = getLocal('driver-name');
     if(!getLocal('consent') || !nm){ screenWelcome(); return; }
