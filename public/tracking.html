@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ứng dụng nội bộ 5152 - Kế Sách</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#14171D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BHX 5152">
+<link rel="apple-touch-icon" href="/icon.svg">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap');
 
@@ -433,6 +439,8 @@
         <span class="chip">📅 <span id="cardSolar">…</span></span>
         <span class="chip">🏮 <span id="cardLunar">…</span></span>
         <span class="chip brand">Bách Hóa Xanh Kế Sách</span>
+        <span class="chip" id="locChip" style="cursor:pointer;">📍 …</span>
+        <span class="chip" id="installChip" style="cursor:pointer;">📲 Cài app</span>
       </div>
       <div class="hero-giao" id="go-vehicle">
         <div class="row">
@@ -472,6 +480,9 @@
       <div style="height:24px;"></div>
     `);
     document.getElementById('go-vehicle').onclick = () => screenVehicleHub();
+    paintLocChip();
+    document.getElementById('locChip').onclick = () => { if(!window.__locOk) pingPresence(true); };
+    document.getElementById('installChip').onclick = () => screenInstall();
     document.getElementById('q-now').onclick = (ev) => {
       if(ev && ev.stopPropagation) ev.stopPropagation();
       const nm = getLocal('driver-name');
@@ -1844,7 +1855,7 @@ async function renderMooncakeHome(){
       screenDriverActive();
       setTimeout(() => { const b = document.getElementById('godeliver'); if(b) b.click(); }, 50);
     };
-    document.getElementById('go-manager').onclick = () => screenManagerPin();
+    document.getElementById('go-manager').onclick = () => { if(isManager()) screenManagerInit(); else screenManagerPin(); };
     document.getElementById('go-lookup').onclick = () => screenLookup();
     document.getElementById('go-today-orders-public').onclick = () => screenTodayOrders();
   }
@@ -1959,7 +1970,8 @@ async function renderMooncakeHome(){
     navigator.geolocation.getCurrentPosition(async (pos) => {
       const {latitude, longitude} = pos.coords;
       lastKnownPos = {lat: latitude, lng: longitude};
-      await apiPost('/api/tracking/driver', {name: driverName, lat: latitude, lng: longitude});
+      setLocState(true);
+      await apiPost('/api/tracking/driver', {name: driverName, lat: latitude, lng: longitude, status: delivering ? 'delivering' : 'online', acc: Math.round(pos.coords.accuracy||0), pos: (getLocal('staff')||{}).pos || ''});
       let distTxt = '';
       if(!storeConfig){ const r = await apiGet('/api/tracking/store'); if(r.ok) storeConfig = r.data; }
       if(storeConfig && storeConfig.lat){
@@ -2061,7 +2073,12 @@ async function renderMooncakeHome(){
       statusEl.textContent = 'Đang kiểm tra…';
       const r = await apiGet('/api/tracking/customer/' + phone);
       if(r.ok){
-        statusEl.textContent = '📍 Khách đã có vị trí trong hệ thống.';
+        let dtxt = '';
+        if(lastKnownPos && r.data && r.data.lat){
+          const dm = Math.round(haversineKm(lastKnownPos.lat, lastKnownPos.lng, r.data.lat, r.data.lng) * 1000);
+          dtxt = dm > 300 ? ' ⚠️ Bạn đang cách nhà khách khoảng ' + (dm >= 1000 ? (dm/1000).toFixed(1) + ' km' : dm + ' m') + ', kiểm tra lại đúng khách chưa.' : ' ✔ Đúng khu vực nhà khách.';
+        }
+        statusEl.textContent = '📍 Khách đã có vị trí trong hệ thống.' + dtxt;
         confirmBox.innerHTML = `
           <div class="btn-row" style="margin-top:10px;">
             <button class="btn btn-primary" id="confirmYes">✓ Đúng, hoàn tất nhanh</button>
@@ -2334,37 +2351,38 @@ async function renderMooncakeHome(){
   async function refreshList(){
     const wrap = document.getElementById('listwrap');
     if(!wrap) return;
-    const r = await apiGet('/api/tracking/drivers');
-    const drivers = r.ok ? r.data : [];
+    let drivers = [];
+    try{ const rr = await fetch('/api/tracking/drivers', {headers:{'x-mgr-pin': MANAGER_PIN}}); if(rr.ok) drivers = await rr.json(); }catch(e){}
+    if(!storeConfig){ const sr = await apiGet('/api/tracking/store'); if(sr.ok) storeConfig = sr.data; }
     if(!drivers.length){
-      wrap.innerHTML = `<div class="empty-state">Chưa có xe nào chia sẻ vị trí.<br>Nhờ tài xế mở trang này, chọn "Tôi là Tài xế" và bấm bắt đầu chia sẻ.</div>`;
+      wrap.innerHTML = `<div class="empty-state">Chưa có nhân viên nào mở app và chia sẻ vị trí.<br>Nhân viên mở link, bấm "Đồng ý & bật định vị" là hiện ở đây.</div>`;
       return;
     }
     const speed = (storeConfig && storeConfig.speedKmh) || 30;
-    drivers.forEach(d => { d.dist = haversineKm(d.lat, d.lng, storeConfig.lat, storeConfig.lng); });
-    drivers.sort((a,b) => a.dist - b.dist);
-
+    drivers.forEach(d => { d.dist = haversineKm(d.lat, d.lng, storeConfig.lat, storeConfig.lng); d.stale = (Date.now() - d.updatedAt) > 90*1000; });
+    const rank = d => d.status === 'delivering' && !d.stale ? 0 : (!d.stale && d.status !== 'offline' ? 1 : 2);
+    drivers.sort((a,b) => rank(a) - rank(b) || a.dist - b.dist);
+    const nDeliv = drivers.filter(d => rank(d) === 0).length;
+    const nOn = drivers.filter(d => rank(d) === 1).length;
+    const nOff = drivers.filter(d => rank(d) === 2).length;
     const rows = drivers.map(d => {
-      const stale = (Date.now() - d.updatedAt) > 3*60*1000;
-      const close = !stale && d.dist < 0.3;
-      const cls = stale ? 'stale' : (close ? 'close' : 'ok');
-      const etaMin = Math.max(1, Math.round(d.dist / speed * 60));
-      const distTxt = close ? 'Đã tới' : d.dist.toFixed(1) + ' km';
-      const timeTxt = close ? '' : '~' + etaMin + ' phút';
-      const updTxt = stale ? 'Mất tín hiệu · ' + timeAgo(d.updatedAt) : timeAgo(d.updatedAt);
-      const mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + d.lat + ',' + d.lng;
+      const r = rank(d);
+      const cls = r === 2 ? 'stale' : (r === 0 ? 'ok' : 'close');
+      const badge = r === 0 ? '🛵 Đang giao' : (r === 1 ? '🟢 Đang online' : (d.status === 'offline' ? '⚪ Đã thoát' : '🔴 Mất tín hiệu'));
+      const near = d.dist < 0.15 ? 'Tại siêu thị' : d.dist.toFixed(1) + ' km từ siêu thị';
+      const accTxt = d.acc ? ' · ±' + d.acc + 'm' : '';
+      const mapsUrl = 'https://www.google.com/maps?q=' + d.lat + ',' + d.lng;
       return `
         <div class="vehicle-row ${cls}" data-url="${mapsUrl}">
           <div class="bar"></div>
           <div class="body">
-            <div class="who"><div class="nm">${esc(d.name)}</div><div class="upd">${updTxt}</div></div>
-            <div class="metrics"><div class="d num">${distTxt}</div><div class="t">${timeTxt}</div></div>
+            <div class="who"><div class="nm">${esc(d.name)}${d.pos ? ' <span style="font-size:12px; font-weight:600; color:var(--muted);">· ' + esc(d.pos) + '</span>' : ''}</div><div class="upd">${badge} · ${timeAgo(d.updatedAt)}${accTxt}</div></div>
+            <div class="metrics"><div class="d num" style="font-size:15px;">${near}</div><div class="t" style="color:var(--amber);">Bản đồ ›</div></div>
           </div>
         </div>`;
     }).join('');
-
     wrap.innerHTML = `
-      <div class="mgr-header"><p>${drivers.length} xe đang chia sẻ vị trí · cập nhật tự động</p></div>
+      <div class="mgr-header"><p>🛵 ${nDeliv} đang giao · 🟢 ${nOn} online · 🔴 ${nOff} mất tín hiệu/thoát · tự cập nhật 8 giây</p></div>
       <div class="vehicle-list">${rows}</div>
     `;
     wrap.querySelectorAll('.vehicle-row').forEach(el => {
@@ -2659,8 +2677,162 @@ async function screenManagerCustomers(){
     if(refreshTimer){ clearInterval(refreshTimer); refreshTimer = null; }
   }
 
-  fetch('/api/visit', {method:'POST'}).catch(function(){});
-  screenHome();
+  // ---------- DINH VI: dong y + chia se lien tuc khi mo app ----------
+  let presenceTimer = null;
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
+  function isManager(){ return getLocal('role') === 'manager'; }
+  function paintLocChip(){
+    const c = document.getElementById('locChip'); if(!c) return;
+    if(isManager()){ c.textContent = '👔 ' + ((getLocal('staff')||{}).name || 'Quản lý'); return; }
+    if(window.__locOk){ c.textContent = '📍 Đang chia sẻ vị trí'; c.style.color = 'var(--green)'; }
+    else { c.textContent = '⚠️ Chưa có vị trí — bấm để bật'; c.style.color = 'var(--red)'; }
+  }
+  function setLocState(ok, code){
+    window.__locOk = !!ok;
+    paintLocChip();
+    if(!ok && code === 1 && view !== 'need-loc' && view !== 'welcome') screenNeedLocation();
+  }
+  function pingPresence(force){
+    const nm = getLocal('driver-name');
+    if(!nm || isManager() || !('geolocation' in navigator)) return;
+    if(shareTimer && !force) return;
+    navigator.geolocation.getCurrentPosition((pos) => {
+      lastKnownPos = {lat: pos.coords.latitude, lng: pos.coords.longitude};
+      setLocState(true);
+      apiPost('/api/tracking/driver', {name: nm, lat: pos.coords.latitude, lng: pos.coords.longitude, status: delivering ? 'delivering' : 'online', acc: Math.round(pos.coords.accuracy||0), pos: (getLocal('staff')||{}).pos || ''});
+    }, (err) => { setLocState(false, err.code); }, {enableHighAccuracy:true, timeout:15000, maximumAge:10000});
+  }
+  function startPresence(){
+    if(presenceTimer) clearInterval(presenceTimer);
+    pingPresence();
+    presenceTimer = setInterval(pingPresence, 20000);
+  }
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) pingPresence(); });
+
+  function screenWelcome(){
+    view = 'welcome';
+    const st0 = getLocal('staff') || {};
+    render(`
+      <div class="screen" style="padding-top:28px;">
+        <div class="landing-hero" style="padding:0 0 10px;"><h1>👋 Chào mừng</h1>
+        <p>App của <b>Bách Hóa Xanh 5152 - Kế Sách</b>. Nhập <b>mã nhân viên</b> của bạn (số trên bảng giờ công).</p></div>
+        <label class="settings-label">Mã nhân viên</label>
+        <input type="tel" id="wcode" inputmode="numeric" autocomplete="off" placeholder="Gõ mã số của bạn" value="${esc(st0.code||'')}">
+        <div id="wwho" class="money-preview" style="font-size:18px;"></div>
+        <div id="wpinbox" style="display:none;">
+          <label class="settings-label">Mã quản lý</label>
+          <input type="tel" id="wpin" inputmode="numeric" autocomplete="off" placeholder="Nhập mã quản lý">
+        </div>
+        <div class="order-card" style="margin-top:16px;">
+          <div class="nm" style="font-size:16px;">📍 Về vị trí của bạn</div>
+          <div class="meta" style="font-size:15px; color:var(--text);">Khi bạn mở app, điện thoại sẽ gửi <b>vị trí</b> về cho quản lý để biết đơn giao tới đâu và an toàn cho bạn. Chỉ gửi khi app đang mở, thoát app là ngừng.</div>
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="big-go" id="wok" style="background:linear-gradient(135deg,#F5A623,#E0800F); color:#1A1400;">✅ ĐỒNG Ý & VÀO APP</button>
+        </div>
+        <p class="settings-note" id="wst" style="text-align:center;"></p>
+      </div>
+    `);
+    let staff = null;
+    const st = (t) => { document.getElementById('wst').textContent = t; };
+    async function lookup(){
+      const code = document.getElementById('wcode').value.replace(/[^0-9]/g,'');
+      if(code.length < 4){ document.getElementById('wwho').textContent = ''; staff = null; return null; }
+      const r = await apiPost('/api/staff/login', {code});
+      if(r.ok && r.data && r.data.ok){
+        staff = r.data;
+        document.getElementById('wwho').textContent = '✔ ' + staff.name + ' · ' + staff.pos;
+        document.getElementById('wpinbox').style.display = staff.pos === 'Quản lý' ? 'block' : 'none';
+      } else { staff = null; document.getElementById('wwho').textContent = code.length >= 5 ? '✖ Không thấy mã này' : ''; document.getElementById('wpinbox').style.display = 'none'; }
+      return staff;
+    }
+    let tmr = null;
+    document.getElementById('wcode').oninput = () => { clearTimeout(tmr); tmr = setTimeout(lookup, 350); };
+    if(st0.code) lookup();
+    document.getElementById('wok').onclick = async () => {
+      st('Đang kiểm tra…');
+      const sf = staff || await lookup();
+      if(!sf){ st('Mã nhân viên chưa đúng, kiểm tra lại giúp mình nhé.'); document.getElementById('wcode').focus(); return; }
+      if(sf.pos === 'Quản lý'){
+        if(document.getElementById('wpin').value.trim() !== MANAGER_PIN){ st('Nhập mã quản lý để vào.'); document.getElementById('wpin').focus(); return; }
+        setLocal('staff', sf); setLocal('driver-name', sf.name); setLocal('consent', {t: Date.now(), code: sf.code}); setLocal('role','manager');
+        driverName = sf.name; screenHome(); return;
+      }
+      st('Đang xin quyền vị trí… bấm "Cho phép" khi điện thoại hỏi.');
+      if(!('geolocation' in navigator)){ st('Điện thoại này không hỗ trợ định vị. Dùng Chrome hoặc Safari.'); return; }
+      navigator.geolocation.getCurrentPosition(() => {
+        setLocal('staff', sf); setLocal('driver-name', sf.name); setLocal('consent', {t: Date.now(), code: sf.code}); setLocal('role','staff');
+        driverName = sf.name; window.__locOk = true;
+        startPresence(); screenHome();
+      }, (err) => {
+        if(err.code === 1) screenNeedLocation(); else st('Chưa lấy được vị trí, thử lại ở chỗ thoáng hơn.');
+      }, {enableHighAccuracy:true, timeout:20000});
+    };
+  }
+
+  function screenNeedLocation(){
+    view = 'need-loc';
+    render(`
+      <div class="screen" style="padding-top:28px;">
+        <div class="status-hero idle" style="margin-top:0;">
+          <div class="headline" style="font-size:26px;">⚠️ Chưa bật vị trí</div>
+          <div class="detail" style="font-size:16px;">App cần vị trí để giao hàng. Làm theo 3 bước:</div>
+        </div>
+        <div class="order-card" style="margin-top:14px;"><div class="meta" style="font-size:16px; color:var(--text); line-height:1.7;">
+          <b>Android (Chrome):</b> bấm biểu tượng 🔒 cạnh địa chỉ web → <b>Quyền</b> → <b>Vị trí</b> → <b>Cho phép</b>.<br>
+          <b>iPhone:</b> Cài đặt → Quyền riêng tư → Dịch vụ định vị → Safari/Trang web → <b>Khi dùng ứng dụng</b>.<br>
+          Xong bấm nút bên dưới.
+        </div></div>
+        <div class="btn-row" style="margin-top:14px;"><button class="big-go" id="retry" style="background:var(--blue); color:#081226; box-shadow:none;">🔄 Thử lại</button></div>
+        <p class="settings-note" id="rst" style="text-align:center;"></p>
+      </div>
+    `);
+    document.getElementById('retry').onclick = () => {
+      navigator.geolocation.getCurrentPosition(() => {
+        window.__locOk = true;
+        if(!getLocal('driver-name')) { screenWelcome(); return; }
+        startPresence(); screenHome();
+      }, (err) => { document.getElementById('rst').textContent = err.code === 1 ? 'Vẫn đang bị chặn. Làm lại các bước ở trên rồi thử lại.' : 'Chưa lấy được vị trí, thử lại.'; }, {enableHighAccuracy:true, timeout:15000});
+    };
+  }
+
+  function screenInstall(){
+    view = 'install';
+    render(`
+      <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
+      <div class="screen" style="padding-top:16px;">
+        <div class="landing-hero" style="padding:0 0 10px;"><h1>📲 Cài app về điện thoại</h1><p>Có biểu tượng ngoài màn hình, bấm là vào luôn.</p></div>
+        ${deferredInstall ? '<button class="big-go" id="doinst" style="background:linear-gradient(135deg,#F5A623,#E0800F); color:#1A1400;">📲 CÀI NGAY</button>' : ''}
+        <div class="order-card" style="margin-top:14px;"><div class="meta" style="font-size:16px; color:var(--text); line-height:1.7;">
+          <b>Android (Chrome):</b> bấm dấu <b>⋮</b> góc phải trên → <b>Thêm vào màn hình chính</b> (hoặc "Cài đặt ứng dụng").<br>
+          <b>iPhone (Safari):</b> bấm nút <b>Chia sẻ</b> ⬆️ → <b>Thêm vào MH chính</b>.<br>
+          Lần đầu mở sẽ hỏi chia sẻ vị trí, bấm <b>Cho phép</b>.
+        </div></div>
+      </div>
+    `);
+    document.getElementById('back').onclick = screenHome;
+    const di = document.getElementById('doinst');
+    if(di) di.onclick = async () => { deferredInstall.prompt(); try{ await deferredInstall.userChoice; }catch(e){} deferredInstall = null; screenHome(); };
+  }
+
+  async function boot(){
+    fetch('/api/visit', {method:'POST'}).catch(function(){});
+    if(isManager()){ screenHome(); return; }
+    const nm = getLocal('driver-name');
+    if(!getLocal('consent') || !nm){ screenWelcome(); return; }
+    driverName = nm;
+    try{
+      if(navigator.permissions && navigator.permissions.query){
+        const st = await navigator.permissions.query({name:'geolocation'});
+        if(st.state === 'denied'){ screenNeedLocation(); return; }
+        st.onchange = () => { if(st.state === 'granted'){ pingPresence(true); } else if(st.state === 'denied'){ setLocState(false, 1); } };
+      }
+    }catch(e){}
+    startPresence();
+    screenHome();
+  }
+  boot();
 })();
 </script>
 </body>
