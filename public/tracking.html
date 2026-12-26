@@ -1273,8 +1273,7 @@
     box.innerHTML =
       (deep ? hero5('Tiền giảm giá khuyến mãi (từ 50%)', fk(tdisc), '<span class="pill w">'+fq(tq)+' sản phẩm</span><span>'+prods.length+' mặt hàng</span>')
             : hero5('Tổng số lượng đã tặng tháng này', fq(tq), '<span class="pill w">'+prods.length+' sản phẩm</span><span>'+days.length+' ngày có tặng</span>'))+
-      '<div class="sec5"><span>'+(deep?'Mặt hàng giảm nhiều nhất (top 30)':'Theo sản phẩm')+'</span></div>'+prodRows+
-      '<div class="sec5" style="margin-top:14px"><span>Theo ngày</span></div><div id="giftDays">'+dayRows+'</div>'+
+      '<div class="sec5"><span>Theo ngày · bấm xem chi tiết</span></div><div id="giftDays">'+dayRows+'</div>'+
       '<p class="settings-note" style="margin:8px 16px 24px">'+(deep?'Dòng bán có khuyến mãi giảm từ 50% giá trước giảm. Vẫn có thu tiền nên không phải tặng, nhưng cần kiểm soát giá.':'Dòng bán có thành tiền từ 0 đến 100đ/đơn vị (hàng tặng thường ghi 1đ).')+' Cập nhật theo file doanh thu ('+esc((g&&g.updated)||'')+').</p>';
     box.querySelectorAll('[data-gd]').forEach(function(el){
       el.onclick = function(){
