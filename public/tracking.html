@@ -249,6 +249,27 @@
   .role-card{border-radius:20px; padding:16px 16px; box-shadow:0 6px 18px rgba(0,0,0,.22);}
   .stat-card{border-radius:18px; background:linear-gradient(160deg,var(--surface),#131720);}
   #app > .home-stats{padding:0 20px;}
+
+  .hero-giao{padding:22px 20px 18px;}
+  .hero-giao h2{font-size:28px;}
+  .hero-giao .ico{width:64px; height:64px; font-size:36px;}
+  .hero-btn{position:relative; z-index:1; width:100%; margin-top:16px; padding:16px; border:none; border-radius:16px; background:#1A1400; color:#FFC15E; font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:800; letter-spacing:.8px; cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,.35);}
+  .hero-btn:active{transform:scale(.98);}
+  .quick{padding:14px 6px;}
+  .mini-kpi{margin:12px 20px 0; padding:12px 14px; border-radius:18px; background:linear-gradient(160deg,var(--surface),#131720); border:1px solid var(--line);}
+  .mk-row{display:flex; justify-content:space-between; gap:10px; align-items:flex-start;}
+  .mk-box{flex:1; min-width:0;} .mk-box.right{text-align:right;}
+  .mk-l{font-size:11px; color:var(--muted);}
+  .mk-v{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:19px; color:var(--text); margin-top:1px;}
+  .mk-s{font-size:10.5px; color:var(--muted); margin-top:1px;}
+  .mk-foot{margin-top:8px; padding-top:8px; border-top:1px solid var(--line-soft); font-size:12px; align-items:center;}
+  .mk-f{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; color:var(--text);}
+  .sq-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:0 20px;}
+  .sq{aspect-ratio:1/1; border-radius:20px; background:linear-gradient(160deg,var(--surface),#131720); border:1px solid var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; cursor:pointer; padding:6px; text-align:center; box-shadow:0 6px 16px rgba(0,0,0,.25);}
+  .sq:active{transform:scale(.96);}
+  .sq .si{width:46px; height:46px; border-radius:15px; display:flex; align-items:center; justify-content:center; font-size:23px;}
+  .sq .si.g{background:rgba(52,211,153,.14);} .sq .si.b{background:rgba(91,155,255,.14);} .sq .si.a{background:rgba(245,166,35,.16);} .sq .si.r{background:rgba(251,106,93,.14);} .sq .si.p{background:rgba(167,139,250,.16);}
+  .sq .sn{font-size:12.5px; font-weight:700; color:var(--text); line-height:1.2;}
 </style>
 </head>
 <body>
@@ -358,62 +379,43 @@
       <div class="hero-giao" id="go-vehicle">
         <div class="row">
           <div class="ico">🛵</div>
-          <div><h2>GIAO HÀNG</h2><p>Chạm là giao · ghi đơn, bill, vị trí</p></div>
+          <div><h2>GIAO HÀNG</h2><p>Ghi đơn · bill · vị trí khách</p></div>
           <div class="go">›</div>
         </div>
+        <button class="hero-btn" id="q-now" type="button">⚡ GIAO ĐƠN NGAY</button>
       </div>
       <div class="quick-row">
-        <div class="quick" id="q-now"><span class="qi">⚡</span><span class="qt">Giao ngay</span></div>
         <div class="quick" id="q-today"><span class="qi">📦</span><span class="qt">Đơn hôm nay</span></div>
         <div class="quick" id="q-lookup"><span class="qi">🔍</span><span class="qt">Tra khách</span></div>
       </div>
-      <div class="home-stats" style="margin-top:10px;">
-          <div class="stat-card" style="padding:16px; text-align:center;">
-            <div class="stat-label" style="font-size:13px;">Doanh thu hôm nay</div>
-            <div class="stat-value" id="statToday" style="font-size:30px; margin-top:4px;">…</div>
-            <div class="stat-label" id="statTodayBill" style="margin-top:5px; font-size:12px;"></div>
-          </div>
+      <div class="mini-kpi">
+        <div class="mk-row">
+          <div class="mk-box"><div class="mk-l">Hôm nay</div><div class="mk-v" id="statToday">…</div><div class="mk-s" id="statTodayBill"></div></div>
+          <div class="mk-box right"><div class="mk-l">Tháng này</div><div class="mk-v" id="statMonth">…</div><div class="mk-s" id="statYear"></div></div>
         </div>
-      <div class="stat-card" style="margin-top:14px; padding:14px 16px;">
-        <div style="display:flex; justify-content:space-between; align-items:baseline;">
-          <div class="stat-label">Doanh thu tháng này</div>
-          <div class="stat-value" id="statMonth" style="font-size:16px;">…</div>
-        </div>
-        <div class="stat-label" id="statYear" style="margin-top:2px; font-size:11px;"></div>
-        <div style="border-top:1px solid var(--line-soft); margin-top:10px; padding-top:10px; display:flex; justify-content:space-between; align-items:flex-end;">
-          <div>
-            <div class="stat-label">🎯 Dự kiến hết tháng</div>
-            <div class="stat-value" id="statForecast" style="margin-top:2px; font-size:15px;">…</div>
-          </div>
-          <div style="text-align:right;">
-            <div class="stat-label">📋 Lượt bill dự kiến</div>
-            <div class="stat-value" id="statBillForecast" style="margin-top:2px; font-size:13px;"></div>
-          </div>
+        <div class="mk-row mk-foot">
+          <div><span class="mk-l">🎯 Dự kiến</span> <span class="mk-f" id="statForecast">…</span></div>
+          <div style="text-align:right;"><span class="mk-l">📋 Bill</span> <span class="mk-f" id="statBillForecast"></span></div>
         </div>
       </div>
-      <div id="monthInsightsHome" style="padding:0 20px 14px;"></div>
+      <div id="monthInsightsHome" style="display:none;"></div>
       
-      <div id="freshHealthHomeWrap" style="padding:0 20px 14px;"></div>
-      <div id="industryHealthHomeWrap" style="padding:0 20px 14px;"></div>
-      <div class="sec-title">Doanh thu & hiệu quả</div>
-      <div class="tile-grid">
-        <div class="tile wide" id="go-revenue"><div class="ti g">📊</div><div><div class="tn">Doanh thu</div><div class="td">Báo cáo theo ngày, theo tháng, mục tiêu năm</div></div></div>
-        <div class="tile" id="go-industry-health"><div class="ti b">📈</div><div class="tn">Sức khỏe ngành hàng</div><div class="td">Dự kiến tháng so tháng trước</div></div>
-        <div class="tile" id="go-fresh-health"><div class="ti g">🥗</div><div class="tn">Sức khỏe FRESH</div><div class="td">Doanh thu & sản lượng theo ngành</div></div>
-      </div>
-      <div class="sec-title">Hao hụt</div>
-      <div class="tile-grid">
-        <div class="tile" id="go-loss-fresh"><div class="ti r">🥬</div><div class="tn">Mất mát Fresh</div><div class="td">Hao hụt hàng tươi sống</div></div>
-        <div class="tile" id="go-loss-fmcg"><div class="ti a">📦</div><div class="tn">Mất mát FMCG</div><div class="td">Hao hụt hàng tiêu dùng nhanh</div></div>
-      </div>
-      <div class="sec-title">Nhân sự</div>
-      <div class="tile-grid">
-        <div class="tile wide" id="go-attendance"><div class="ti p">🕐</div><div><div class="tn">Giờ công nhân viên</div><div class="td">Giờ công và ngày công trong tháng</div></div></div>
+      <div id="freshHealthHomeWrap" style="display:none;"></div>
+      <div id="industryHealthHomeWrap" style="display:none;"></div>
+      <div class="sec-title">Báo cáo</div>
+      <div class="sq-grid">
+        <div class="sq" id="go-revenue"><div class="si g">📊</div><div class="sn">Doanh thu</div></div>
+        <div class="sq" id="go-industry-health"><div class="si b">📈</div><div class="sn">Ngành hàng</div></div>
+        <div class="sq" id="go-fresh-health"><div class="si g">🥗</div><div class="sn">Fresh</div></div>
+        <div class="sq" id="go-loss-fresh"><div class="si r">🥬</div><div class="sn">Hao hụt Fresh</div></div>
+        <div class="sq" id="go-loss-fmcg"><div class="si a">📦</div><div class="sn">Hao hụt FMCG</div></div>
+        <div class="sq" id="go-attendance"><div class="si p">🕐</div><div class="sn">Giờ công</div></div>
       </div>
       <div style="height:24px;"></div>
     `);
     document.getElementById('go-vehicle').onclick = () => screenVehicleHub();
-    document.getElementById('q-now').onclick = () => {
+    document.getElementById('q-now').onclick = (ev) => {
+      if(ev && ev.stopPropagation) ev.stopPropagation();
       const nm = getLocal('driver-name');
       if(!nm){ screenDriverSetup(); return; }
       driverName = nm; delivering = false;
