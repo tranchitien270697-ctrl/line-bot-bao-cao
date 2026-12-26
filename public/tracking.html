@@ -1071,15 +1071,81 @@ async function renderMooncakeHome(){
       }
       const maxRev = rows.length ? rows[0].revFc : 1;
       let html = '<div style="margin:0 -16px;">' + hero5('Fresh dự kiến cả tháng', Math.round(totalRevFc/1e6).toLocaleString('vi-VN')+' tr', momPill(totalRevMom)+'<span>so T'+pm+' · SL '+Math.round(totalQtyFc).toLocaleString('vi-VN')+' kg '+momPill(totalQtyMom)+'</span>');
+      html += '<div id="frProd"></div>';
       html += '<div class="sec5"><span>Theo nhóm hàng</span></div>';
       rows.forEach(function(row){
         html += lrow({name:esc(row.name), val:Math.round(row.revFc/1e6).toLocaleString('vi-VN')+' tr', sub:'SL '+Math.round(row.qtyFc).toLocaleString('vi-VN')+' kg · '+momPill(row.qtyMom), right:momPill(row.revMom), pct:row.revFc/maxRev*100, color:(row.revMom!==null&&row.revMom<0)?'linear-gradient(90deg,#ff453a,#ff8a80)':null});
       });
       html += '<p class="settings-note" style="margin:6px 16px 0;">Dự kiến = TB/ngày ('+N+' ngày đã chốt) × '+daysInMonth+' ngày.</p></div>';
       wrap.innerHTML = html;
+      loadFreshProducts();
     } catch(e) {
       wrap.innerHTML = '<p class="empty5">Lỗi tải dữ liệu, thử lại sau.</p>';
     }
+  }
+
+  async function loadFreshProducts(){
+    const box = document.getElementById('frProd'); if(!box) return;
+    box.innerHTML = '<div class="sec5"><span>Sản phẩm Fresh bán tốt</span></div><p class="empty5" style="margin:14px 16px">Đang tải sản phẩm…</p>';
+    try {
+      const vn = new Date(Date.now()+7*3600*1000);
+      const cm = vn.toISOString().slice(0,7), today = vn.toISOString().slice(0,10);
+      let py = Number(cm.slice(0,4)), pmn = Number(cm.slice(5,7))-1; if(pmn<1){ pmn=12; py--; }
+      const pm2 = py+'-'+String(pmn).padStart(2,'0');
+      const rr = await apiGet('/api/revenue');
+      const all = (rr.ok?rr.data:[]).map(function(d){ return d.date; });
+      const cur = all.filter(function(d){ return d.slice(0,7)===cm && d!==today; }).sort();
+      const N = cur.length;
+      const prev = all.filter(function(d){ return d.slice(0,7)===pm2; }).sort().slice(0,N);
+      if(!N){ box.innerHTML=''; return; }
+      window.__prodDay = window.__prodDay || {};
+      const need = cur.concat(prev).filter(function(d){ return !window.__prodDay[d]; });
+      for(let i=0;i<need.length;i+=8){
+        await Promise.all(need.slice(i,i+8).map(async function(d){ const r = await fetch(API + '/api/revenue/'+d+'/products').then(function(x){return x.json();}).catch(function(){return [];}); window.__prodDay[d] = Array.isArray(r)?r:[]; }));
+      }
+      const agg = {};
+      function add(dates, key){
+        dates.forEach(function(d){ (window.__prodDay[d]||[]).forEach(function(p){
+          if(FRESH_INDUSTRIES.indexOf(p.ind)<0) return;
+          const a = agg[p.n] || (agg[p.n] = {n:p.n, ind:p.ind, unit:p.unit||'', c:{t:0,q:0,d:0}, p:{t:0,q:0,d:0}});
+          a[key].t += Number(p.t)||0; a[key].q += Number(p.qty)||0; a[key].d++;
+        }); });
+      }
+      add(cur,'c'); add(prev,'p');
+      const list = Object.keys(agg).map(function(k){ const a=agg[k]; a.pct = a.p.t>0 ? (a.c.t/a.p.t-1)*100 : null; a.delta = a.c.t-a.p.t; return a; });
+      const tabs = [['all','Tất cả'],['Thịt gia cầm gia súc các loại','Thịt'],['Thủy Hải Sản Các Loại','Thủy sản'],['Rau Củ Các Loại','Rau củ'],['Trái Cây Các Loại','Trái cây']];
+      const sorts = [['top','🔥 Bán chạy'],['up','▲ Đang tăng'],['down','▼ Đang giảm']];
+      const st = {ind:'all', sort:'top', more:false};
+      function paint(){
+        let L = list.filter(function(a){ return st.ind==='all' || a.ind===st.ind; });
+        const ups = L.filter(function(a){ return a.c.t>0 && a.delta>0; }).sort(function(a,b){ return b.delta-a.delta; }).slice(0,3);
+        const downs = L.filter(function(a){ return a.p.t>0 && a.delta<0; }).sort(function(a,b){ return a.delta-b.delta; }).slice(0,3);
+        let V = L.slice();
+        if(st.sort==='top') V.sort(function(a,b){ return b.c.t-a.c.t; });
+        else if(st.sort==='up') V = V.filter(function(a){ return a.delta>0; }).sort(function(a,b){ return b.delta-a.delta; });
+        else V = V.filter(function(a){ return a.delta<0; }).sort(function(a,b){ return a.delta-b.delta; });
+        const mx = Math.max.apply(null, V.map(function(a){ return Math.max(a.c.t,a.p.t); }).concat([1]));
+        const shown = st.more ? V : V.slice(0,12);
+        const rowsH = shown.map(function(a,i){
+          const pill = a.p.t<=0 ? '<span class="pill w">Mới vào top</span>' : (a.c.t<=0 ? '<span class="pill d">Rớt top</span>' : momPill(a.pct));
+          const qtxt = a.c.q ? (Math.round(a.c.q*10)/10).toLocaleString('vi-VN')+' '+esc(a.unit) : '';
+          const pq = a.p.q ? (Math.round(a.p.q*10)/10).toLocaleString('vi-VN') : '0';
+          return lrow({name:(i+1)+'. '+esc(a.n), val:Math.round(a.c.t/1e3).toLocaleString('vi-VN')+'k', sub:'SL '+(qtxt||'—')+' · T trước '+Math.round(a.p.t/1e3).toLocaleString('vi-VN')+'k', right:pill, pct:a.c.t/mx*100, color:a.delta<0?'linear-gradient(90deg,#ff453a,#ff8a80)':null});
+        }).join('') || '<p class="empty5" style="margin:14px 16px">Chưa có sản phẩm phù hợp.</p>';
+        const card = function(a,cls){ return '<div class="rv-c '+cls+'"><div class="n">'+(cls==='up'?'▲ ':'▼ ')+esc(a.n)+'</div><div class="d">'+(a.delta>=0?'+':'')+Math.round(a.delta/1e3).toLocaleString('vi-VN')+'k</div></div>'; };
+        box.innerHTML = '<div class="sec5"><span>Sản phẩm Fresh bán tốt</span><span class="pill n">'+N+' ngày đầu tháng</span></div>'+
+          '<div class="chiprow">'+tabs.map(function(t){ return '<div class="mchip fr-ind'+(st.ind===t[0]?' on':'')+'" data-v="'+t[0]+'">'+t[1]+'</div>'; }).join('')+'</div>'+
+          ((ups.length||downs.length)?'<div class="rv-ch">'+ups.map(function(a){return card(a,'up');}).join('')+downs.map(function(a){return card(a,'dn');}).join('')+'</div>':'')+
+          '<div class="chiprow" style="padding-top:0">'+sorts.map(function(t){ return '<div class="mchip fr-sort'+(st.sort===t[0]?' on':'')+'" data-v="'+t[0]+'" style="font-size:13px;padding:8px 14px">'+t[1]+'</div>'; }).join('')+'</div>'+
+          rowsH+
+          (V.length>12 ? '<div class="mchip" id="frMore" style="margin:4px 16px 14px;display:block">'+(st.more?'Thu gọn':'Xem thêm '+(V.length-12)+' sản phẩm')+'</div>' : '')+
+          '<p class="settings-note" style="margin:0 16px 14px">So '+N+' ngày đầu tháng này với '+N+' ngày đầu tháng trước. Tính trên các sản phẩm lọt top bán chạy mỗi ngày.</p>';
+        box.querySelectorAll('.fr-ind').forEach(function(b){ b.onclick=function(){ st.ind=b.dataset.v; st.more=false; paint(); }; });
+        box.querySelectorAll('.fr-sort').forEach(function(b){ b.onclick=function(){ st.sort=b.dataset.v; st.more=false; paint(); }; });
+        const m = document.getElementById('frMore'); if(m) m.onclick=function(){ st.more=!st.more; paint(); };
+      }
+      paint();
+    } catch(e) { box.innerHTML = ''; }
   }
 
   async function screenIndustryHealth(){
