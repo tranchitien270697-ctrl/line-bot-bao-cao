@@ -59,21 +59,49 @@ function slugifyDriver(s) {
 }
 
 app.post('/api/tracking/driver', (req, res) => {
-  const { name, lat, lng } = req.body || {};
+  const { name, lat, lng, status, acc, pos } = req.body || {};
   if (!name || typeof lat !== 'number' || typeof lng !== 'number') {
     return res.status(400).json({ error: 'missing fields' });
   }
-  trackingDrivers[slugifyDriver(name)] = { name, lat, lng, updatedAt: Date.now() };
+  trackingDrivers[slugifyDriver(name)] = {
+    name, lat, lng, updatedAt: Date.now(),
+    status: status === 'delivering' ? 'delivering' : 'online',
+    acc: typeof acc === 'number' ? acc : null,
+    pos: typeof pos === 'string' ? pos.slice(0, 30) : ''
+  };
   res.json({ ok: true });
 });
 
 app.delete('/api/tracking/driver/:slug', (req, res) => {
-  delete trackingDrivers[req.params.slug];
+  const d = trackingDrivers[req.params.slug];
+  if (d) d.status = 'offline';
   res.json({ ok: true });
 });
 
+let STAFF = {};
+try { STAFF = JSON.parse(process.env.STAFF_JSON || '{}'); } catch (e) { console.error('STAFF_JSON invalid'); }
+app.post('/api/staff/login', (req, res) => {
+  const code = String((req.body || {}).code || '').replace(/[^0-9]/g, '');
+  const st = STAFF[code];
+  if (!st) return res.status(404).json({ ok: false });
+  res.json({ ok: true, code, name: st.name, pos: st.pos });
+});
+
+const MGR_PIN_HDR = '452130';
 app.get('/api/tracking/drivers', (req, res) => {
+  if (req.headers['x-mgr-pin'] !== MGR_PIN_HDR) return res.status(403).json({ error: 'forbidden' });
   res.json(Object.values(trackingDrivers));
+});
+
+app.get('/manifest.webmanifest', (req, res) => {
+  res.type('application/manifest+json').send(JSON.stringify({
+    name: 'BHX 5152 Kế Sách', short_name: 'BHX 5152', start_url: '/tracking', scope: '/',
+    display: 'standalone', orientation: 'portrait', background_color: '#14171D', theme_color: '#14171D',
+    icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
+  }));
+});
+app.get('/icon.svg', (req, res) => {
+  res.type('image/svg+xml').send('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#14171D"/><rect x="40" y="40" width="432" height="432" rx="90" fill="#F5A623"/><text x="256" y="300" font-family="Arial,sans-serif" font-size="150" font-weight="800" text-anchor="middle" fill="#1A1400">5152</text><text x="256" y="400" font-family="Arial,sans-serif" font-size="70" font-weight="700" text-anchor="middle" fill="#1A1400">GIAO HÀNG</text></svg>');
 });
 
 app.post('/api/tracking/store', (req, res) => {
