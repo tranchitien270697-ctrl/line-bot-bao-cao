@@ -319,6 +319,11 @@
   .order-card .bill{font-size:19px; font-weight:800; color:var(--amber); white-space:nowrap;}
   .order-card .meta{font-size:14px; color:var(--muted); margin-top:4px; line-height:1.4;}
   .order-card .map{display:inline-flex; align-items:center; min-height:44px; margin-top:6px; color:var(--amber); font-weight:700; text-decoration:none; font-size:16px;}
+
+  .mini-l{font-size:13px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin:12px 0 6px;}
+  .chip4{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+  .chip4 .btn, .chip3 .btn{min-height:48px; padding:6px 2px; font-size:16px;}
+  #check{margin-top:2px;}
 </style>
 </head>
 <body>
@@ -431,6 +436,7 @@
 
   // ---------- TRANG CHU (HUB) ----------
   async function screenHome(){
+    keepAwake(false);
     stopTimers();
     view = 'home';
     render(`
@@ -1932,6 +1938,7 @@ async function renderMooncakeHome(){
 
   function screenDriverActive2(){
     view = 'driver-delivering';
+    keepAwake(true);
     if(!deliveryStart) deliveryStart = Date.now();
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
@@ -2006,32 +2013,22 @@ async function renderMooncakeHome(){
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
       <div class="screen">
-        <div class="landing-hero" style="padding-left:0;padding-right:0;">
-          <h1>Xác nhận giao hàng</h1>
-          <p>Gõ SĐT + tên, còn lại chạm chọn.</p>
-        </div>
-        <label class="settings-label">Số điện thoại khách *</label>
-        <input type="tel" id="phone" class="input" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="VD: 0909 123 456" value="${esc(ex.phone||'')}">
-        <label class="settings-label">Tên khách</label>
-        <input type="text" id="cname" class="input" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="VD: Chị Lan" value="${esc(ex.name||'')}">
-        <label class="settings-label">Tiền bill</label>
-        <div class="chip-row chip3" id="billRow"></div>
+        <div style="padding-top:10px;"></div>
+        <input type="tel" id="phone" class="input" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="📞 Số điện thoại khách *" value="${esc(ex.phone||'')}">
+        <input type="text" id="cname" class="input" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="👤 Tên khách" value="${esc(ex.name||'')}" style="margin-top:8px;">
+        <div class="mini-l">Tiền bill <span id="billPrev" style="color:var(--amber);"></span></div>
+        <div class="chip-row chip4" id="billRow"></div>
         <input type="tel" id="cbill" class="input" inputmode="numeric" autocomplete="off" placeholder="Gõ số tiền" value="${ex.bill?esc(String(ex.bill)):''}" style="display:none; margin-top:8px;">
-        <div class="money-preview" id="billPrev"></div>
-        <label class="settings-label">Thanh toán</label>
+        <div class="mini-l">Thanh toán</div>
         <div class="chip-row chip3" id="payRow"></div>
-        <label class="settings-label">Loại hàng</label>
+        <div class="mini-l">Loại hàng</div>
         <div class="chip-row chip3" id="goodsRow"></div>
-        <label class="settings-label">Địa chỉ</label>
-        <div class="chip-row chip3" id="addrRow"></div>
-        <input type="text" id="caddr" class="input" autocomplete="off" placeholder="Gõ địa chỉ" value="${esc(ex.address||'')}" style="display:none; margin-top:8px;">
-        <label class="settings-label">Ghi chú</label>
-        <div class="chip-row chip3" id="noteRow"></div>
-        <input type="text" id="cnote" class="input" autocomplete="off" placeholder="Gõ ghi chú" value="${esc(ex.note||'')}" style="display:none; margin-top:8px;">
+        <input type="hidden" id="caddr" value="${esc(ex.address||'')}">
+        <input type="hidden" id="cnote" value="${esc(ex.note||'')}">
         <div class="btn-row" style="margin-top:14px;">
-          <button class="btn btn-primary" id="check" style="min-height:64px; font-size:19px;">✅ Hoàn tất đơn</button>
+          <button class="btn btn-primary" id="check" style="min-height:64px; font-size:20px;">✅ HOÀN TẤT</button>
         </div>
-        <p class="settings-note" id="status"></p>
+        <p class="settings-note" id="status" style="margin:6px 0;"></p>
         <div id="confirmBox"></div>
       </div>
     `);
@@ -2071,32 +2068,16 @@ async function renderMooncakeHome(){
       return { setOptions(o){ list = o; render2(); }, set(v){ cur = v; inp.value = v; render2(); } };
     }
     const bi = document.getElementById('cbill'), bp = document.getElementById('billPrev');
-    const updBill = () => { const n = Number(String(bi.value).replace(/[^0-9]/g,'')); bp.textContent = n ? '= ' + n.toLocaleString('vi-VN') + ' đ' : ''; };
+    const updBill = () => { const n = Number(String(bi.value).replace(/[^0-9]/g,'')); bp.textContent = n ? '· ' + n.toLocaleString('vi-VN') + ' đ' : ''; };
     pickRow('billRow', [['50000','50k'],['100000','100k'],['150000','150k'],['200000','200k'],['300000','300k'],['500000','500k']].map(x => ({v:x[0], t:x[1]})), 'cbill', v => Number(v).toLocaleString('vi-VN') + 'đ', updBill);
     updBill();
-    const addrCtl = pickRow('addrRow', [], 'caddr', null, null);
-    pickRow('noteRow', ['Gọi trước','Gửi bảo vệ','Không nghe máy'].map(x => ({v:x, t:x})), 'cnote', null, null);
-    // dia chi hay giao gan day -> nut chon nhanh
-    (async () => {
-      try{
-        const d = new Date(); const m = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
-        const r = await apiGet('/api/delivery/list?month=' + m);
-        const rows = (r.ok && r.data && r.data.rows) ? r.data.rows : [];
-        const cnt = {};
-        rows.forEach(o => { const a = String(o.address||'').trim(); if(a) cnt[a] = (cnt[a]||0) + 1; });
-        let top = Object.keys(cnt).sort((a,b) => cnt[b]-cnt[a]).slice(0,5);
-        const curA = document.getElementById('caddr').value.trim();
-        if(curA && !top.includes(curA)) top.unshift(curA);
-        addrCtl.setOptions(top.map(x => ({v:x, t:x.length > 22 ? x.slice(0,21) + '…' : x})));
-      }catch(e){}
-    })();
     document.getElementById('phone').onblur = async () => {
       const ph = normPhone(document.getElementById('phone').value);
       if(ph.length < 9) return;
       const nm = document.getElementById('cname'), ad = document.getElementById('caddr');
       if(nm.value) return;
       const lr = await apiGet('/api/delivery/last/' + ph);
-      if(lr.ok && lr.data && lr.data.ok){ if(!nm.value) nm.value = lr.data.name || ''; if(!ad.value && lr.data.address){ addrCtl.setOptions([{v:lr.data.address, t:lr.data.address.length > 22 ? lr.data.address.slice(0,21) + '…' : lr.data.address}]); addrCtl.set(lr.data.address); } }
+      if(lr.ok && lr.data && lr.data.ok){ if(!nm.value) nm.value = lr.data.name || ''; if(!ad.value && lr.data.address){ ad.value = lr.data.address; } }
     };
     function collectExtra(){
       orderExtra.phone = normPhone(document.getElementById('phone').value);
@@ -2719,6 +2700,16 @@ async function screenManagerCustomers(){
   function stopTimers(){
     if(refreshTimer){ clearInterval(refreshTimer); refreshTimer = null; }
   }
+
+  // ---------- GIU MAN HINH SANG KHI DANG GIAO ----------
+  let wakeLock = null;
+  async function keepAwake(on){
+    try{
+      if(on){ if('wakeLock' in navigator && !wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } }
+      else if(wakeLock){ await wakeLock.release(); wakeLock = null; }
+    }catch(e){}
+  }
+  document.addEventListener('visibilitychange', () => { if(!document.hidden && (view === 'driver-delivering' || view === 'arrive')) keepAwake(true); });
 
   // ---------- DINH VI: dong y + chia se lien tuc khi mo app ----------
   let presenceTimer = null;
