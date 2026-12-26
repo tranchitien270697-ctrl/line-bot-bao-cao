@@ -270,6 +270,23 @@
   .sq .si{width:46px; height:46px; border-radius:15px; display:flex; align-items:center; justify-content:center; font-size:23px;}
   .sq .si.g{background:rgba(52,211,153,.14);} .sq .si.b{background:rgba(91,155,255,.14);} .sq .si.a{background:rgba(245,166,35,.16);} .sq .si.r{background:rgba(251,106,93,.14);} .sq .si.p{background:rgba(167,139,250,.16);}
   .sq .sn{font-size:12.5px; font-weight:700; color:var(--text); line-height:1.2;}
+
+  /* ===== TOI UU DIEN THOAI ===== */
+  html{-webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent;}
+  body{overscroll-behavior-y:contain; padding-bottom:env(safe-area-inset-bottom);}
+  button, .btn, .quick, .sq, .role-card, .hero-giao, .vehicle-row, .chip{touch-action:manipulation; -webkit-user-select:none; user-select:none;}
+  input, textarea{-webkit-user-select:text; user-select:text;}
+  .back-btn{min-height:48px; min-width:96px; font-size:16px; font-weight:600; color:var(--text);}
+  .btn{min-height:56px; font-size:17px;}
+  .btn:active, .quick:active, .sq:active, .role-card:active, .hero-giao:active, .vehicle-row:active{transform:scale(.97); transition:transform .08s;}
+  input[type="text"], input[type="number"], input[type="tel"]{min-height:56px; font-size:18px;}
+  .hero-btn{min-height:60px; font-size:19px;}
+  .quick{min-height:64px;}
+  .sq{min-height:104px;}
+  .vehicle-row{min-height:60px;}
+  #payRow .btn, #goodsRow .btn{min-height:52px; font-size:16px;}
+  #check{position:sticky; bottom:calc(10px + env(safe-area-inset-bottom)); box-shadow:0 6px 24px rgba(0,0,0,.45); z-index:5;}
+  .screen{padding-bottom:90px;}
 </style>
 </head>
 <body>
@@ -281,8 +298,23 @@
 
   const API = "";
 
+  const __gc = {}; const __gp = {};
+  const __cacheable = /^\/api\/(revenue|bills|nhomhang-fresh|product888|mooncake|loss|hours|lunar-today|tracking\/store)/;
   async function apiGet(path){
-    try{ const r = await fetch(API + path); if(!r.ok) return {ok:false, status:r.status}; const j = await r.json(); return {ok:true, data:j}; }catch(e){ return {ok:false, status:0}; }
+    const can = __cacheable.test(path);
+    if(can){
+      const c = __gc[path];
+      if(c && Date.now() - c.t < 45000) return c.v;
+      if(__gp[path]) return __gp[path];
+    }
+    const p = (async () => {
+      try{ const r = await fetch(API + path); if(!r.ok) return {ok:false, status:r.status}; const j = await r.json(); return {ok:true, data:j}; }catch(e){ return {ok:false, status:0}; }
+    })();
+    if(can){
+      __gp[path] = p;
+      p.then(v => { if(v.ok) __gc[path] = {t:Date.now(), v}; delete __gp[path]; });
+    }
+    return p;
   }
   async function apiPost(path, body){
     try{
@@ -441,94 +473,88 @@
       return String(m[1]).padStart(2,'0') + '/' + String(m[2]).padStart(2,'0');
     }
     const elLunar = document.getElementById('cardLunar');
-    if(elLunar){
+    (async () => {
+      if(!elLunar) return;
       try {
         const cachedLunar = JSON.parse(localStorage.getItem('lunar-cache') || 'null');
-        if(cachedLunar && cachedLunar.date === todayKey){
-          elLunar.textContent = shortLunar(cachedLunar.text);
-        } else {
-          const lr = await apiGet('/api/lunar-today');
-          if(lr.ok && lr.data && lr.data.text){
-            elLunar.textContent = shortLunar(lr.data.text);
-            localStorage.setItem('lunar-cache', JSON.stringify({date: todayKey, text: lr.data.text}));
-          } else { elLunar.textContent = 'Không rõ'; }
-        }
-      } catch(e) { elLunar.textContent = 'Không rõ'; }
-    }
-    const elWeather = document.getElementById('cardWeather');
-    if(elWeather){
+        if(cachedLunar && cachedLunar.date === todayKey){ elLunar.textContent = shortLunar(cachedLunar.text); return; }
+        const lr = await apiGet('/api/lunar-today');
+        if(lr.ok && lr.data && lr.data.text){
+          elLunar.textContent = shortLunar(lr.data.text);
+          localStorage.setItem('lunar-cache', JSON.stringify({date: todayKey, text: lr.data.text}));
+        } else { elLunar.textContent = '—'; }
+      } catch(e) { elLunar.textContent = '—'; }
+    })();
+    (async () => {
+      const elWeather = document.getElementById('cardWeather');
+      if(!elWeather) return;
       try {
         const cachedW = JSON.parse(localStorage.getItem('weather-cache') || 'null');
         const nowMs = Date.now();
-        if(cachedW && (nowMs - cachedW.ts) < 3600000){
-          elWeather.textContent = cachedW.text;
-        } else {
-          const wr = await fetch('https://api.open-meteo.com/v1/forecast?latitude=9.768&longitude=105.977&current_weather=true');
-          const wd = await wr.json();
-          const temp = wd.current_weather ? wd.current_weather.temperature : undefined;
-          const wtext = temp !== undefined ? Math.round(temp) + '°C' : 'Không rõ';
-          elWeather.textContent = wtext;
-          localStorage.setItem('weather-cache', JSON.stringify({ts: nowMs, text: wtext}));
+        if(cachedW){ elWeather.textContent = cachedW.text; if((nowMs - cachedW.ts) < 3600000) return; }
+        const wr = await fetch('https://api.open-meteo.com/v1/forecast?latitude=9.768&longitude=105.977&current_weather=true');
+        const wd = await wr.json();
+        const temp = wd.current_weather ? wd.current_weather.temperature : undefined;
+        const wtext = temp !== undefined ? Math.round(temp) + '°C' : '—';
+        elWeather.textContent = wtext;
+        localStorage.setItem('weather-cache', JSON.stringify({ts: nowMs, text: wtext}));
+      } catch(e) { if(elWeather.textContent === '…') elWeather.textContent = '—'; }
+    })();
+    function paintKpi(rev, bills){
+      try {
+        if(rev){
+          const now = new Date();
+          const todayStr = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+          const monthStr = todayStr.slice(0,7);
+          window.__revAll = rev;
+          const todayRec = rev.find(function(d){ return d.date === todayStr; });
+          const monthTotal = rev.filter(function(d){ return d.date.slice(0,7) === monthStr; }).reduce(function(s,d){ return s+Number(d.total); },0);
+          const elToday = document.getElementById('statToday');
+          const elMonth = document.getElementById('statMonth');
+          if(elToday) elToday.textContent = todayRec ? fmtVND(todayRec.total) : 'Chưa có';
+          if(elMonth) elMonth.textContent = fmtVND(monthTotal);
+          const yearTotal = rev.reduce(function(s,d){ return s + Number(d.total||0); }, 0);
+          const YEAR_TARGET = 36123000000;
+          const elYear = document.getElementById('statYear');
+          if(elYear) elYear.textContent = '🎯 Năm 2026: ' + (yearTotal / 1e9).toFixed(1) + ' tỷ — ' + (yearTotal / YEAR_TARGET * 100).toFixed(1) + '%';
         }
-      } catch(e) { elWeather.textContent = 'Không rõ'; }
+        if(bills){
+          window.__billsCache = {};
+          bills.forEach(function(b){ window.__billsCache[b.date] = b; });
+          const vnNow2 = new Date(Date.now() + 7*60*60*1000);
+          const todayStr2 = vnNow2.toISOString().slice(0,10);
+          const todayBill = bills.find(function(b){ return b.date === todayStr2; });
+          const el = document.getElementById('statTodayBill');
+          if(todayBill && el){
+            const prevBill = bills.find(function(b){ return b.date === getPrevDateStr(todayStr2); });
+            let cmpText = '';
+            if(prevBill && prevBill.bills > 0){
+              const diffB = todayBill.bills - prevBill.bills;
+              const pctB = Math.round(diffB / prevBill.bills * 100);
+              cmpText = ' · <span style="color:' + (diffB >= 0 ? 'var(--green)' : 'var(--red)') + ';">' + (diffB >= 0 ? '+' : '') + pctB + '% hqua</span>';
+            }
+            el.innerHTML = todayBill.bills + ' bill · TB ' + fmtVND(todayBill.avg) + cmpText;
+          }
+        }
+      } catch(e) {}
     }
     try {
-      const r = await apiGet('/api/revenue');
-      if(r.ok && r.data){
-        const now = new Date();
-        const todayStr = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-        const monthStr = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-        window.__revAll = r.data;
-        const todayRec = r.data.find(function(d){ return d.date === todayStr; });
-        const monthTotal = r.data.filter(function(d){ return d.date.slice(0,7) === monthStr; }).reduce(function(s,d){ return s+Number(d.total); },0);
-        const elToday = document.getElementById('statToday');
-        const elMonth = document.getElementById('statMonth');
-        if(elToday) elToday.textContent = todayRec ? fmtVND(todayRec.total) : 'Chưa có';
-        if(elMonth) elMonth.textContent = fmtVND(monthTotal);
-        const yearTotal = r.data.reduce(function(s,d){ return s + Number(d.total||0); }, 0);
-        const YEAR_TARGET = 36123000000;
-        const pct = (yearTotal / YEAR_TARGET * 100).toFixed(1);
-        const elYear = document.getElementById('statYear');
-        const yearTy = (yearTotal / 1e9).toFixed(1);
-        if(elYear) elYear.textContent = '🎯 Năm 2026: ' + yearTy + ' tỷ — ' + pct + '%';
-      }
+      const c = JSON.parse(localStorage.getItem('kpi-cache') || 'null');
+      if(c) paintKpi(c.rev, c.bills);
     } catch(e) {}
+    const [r, rBill] = await Promise.all([apiGet('/api/revenue'), apiGet('/api/bills')]);
+    paintKpi(r.ok ? r.data : null, rBill.ok ? rBill.data : null);
     try {
-      const rBill = await apiGet('/api/bills');
-      if(rBill.ok && rBill.data){
-        window.__billsCache = {};
-        rBill.data.forEach(function(b){ window.__billsCache[b.date] = b; });
-        const now2 = new Date();
-        const vnNow2 = new Date(now2.getTime() + 7*60*60*1000);
-        const todayStr2 = vnNow2.toISOString().slice(0,10);
-        const todayBill = rBill.data.find(function(b){ return b.date === todayStr2; });
-        const elTodayBillSub = document.getElementById('statTodayBill');
-        if(todayBill){
-          const prevDateStr = getPrevDateStr(todayStr2);
-          const prevBill = rBill.data.find(function(b){ return b.date === prevDateStr; });
-          let cmpText = '';
-          if(prevBill && prevBill.bills > 0){
-            const diffB = todayBill.bills - prevBill.bills;
-            const pctB = Math.round(diffB / prevBill.bills * 100);
-            const signB = diffB >= 0 ? '+' : '';
-            const colorB = diffB >= 0 ? 'var(--green)' : 'var(--red)';
-            cmpText = ' · <span style="color:' + colorB + ';">' + signB + pctB + '% hqua</span>';
-          }
-          if(elTodayBillSub) elTodayBillSub.innerHTML = todayBill.bills + ' bill · TB ' + fmtVND(todayBill.avg) + cmpText;
-        }
-      }
-    } catch(e) {}
-    try {
-      const now2b = new Date();
-      const vnNow2b = new Date(now2b.getTime() + 7*60*60*1000);
-      const curMonthStr = vnNow2b.toISOString().slice(0,7);
+      const curMonthStr = new Date(Date.now() + 7*60*60*1000).toISOString().slice(0,7);
       const curMonthData = (window.__revAll || []).filter(function(d){ return d.date.slice(0,7) === curMonthStr; }).sort(function(a,b){ return a.date.localeCompare(b.date); });
-      await renderMonthInsights(curMonthStr, curMonthData, 'monthInsightsHome');
+      renderMonthInsights(curMonthStr, curMonthData, 'monthInsightsHome').catch(function(e){});
     } catch(e) {}
-    renderTopProductsHome().catch(function(e){});
-    
-    renderFreshHealthHome().catch(function(e){});
-    renderIndustryHealthHome().catch(function(e){});
+    if(r.ok && rBill.ok){
+      try {
+        const rv = (r.data || []).slice(-400);
+        localStorage.setItem('kpi-cache', JSON.stringify({rev: r.data, bills: (rBill.data || []).slice(-40)}));
+      } catch(e) {}
+    }
   }
 
   let lossDataCache = null;
@@ -1778,17 +1804,13 @@ async function renderMooncakeHome(){
         </div>
       </div>
       <div class="landing-hero">
-        <h1>Xe đang ở đâu, còn bao lâu về tới?</h1>
-        <p>Tài xế bật chia sẻ vị trí và ghi lại điểm giao hàng, quản lý xem danh sách xe, ai cũng tra được vị trí nhà khách qua số điện thoại.</p>
+        <h1>Giao hàng</h1>
+        <p>Bấm "Giao đơn ngay" để đi. Quản lý xem xe, ai cũng tra được khách.</p>
       </div>
       <div class="role-list">
         <div class="role-card driver" id="go-quick" style="background:linear-gradient(135deg,#F5A623,#E0800F); color:#1A1400; border:none;">
           <div class="dot" style="background:rgba(255,255,255,.35); color:#1A1400;">⚡</div>
-          <div class="txt"><strong style="color:#1A1400; font-size:18px;">Giao đơn ngay</strong><span style="color:#3a2a00;" id="quickSub">Vào thẳng màn giao hàng</span></div>
-        </div>
-        <div class="role-card driver" id="go-driver">
-          <div class="dot">🛵</div>
-          <div class="txt"><strong>Tôi là Tài xế</strong><span>Chia sẻ vị trí và giao hàng</span></div>
+          <div class="txt"><strong style="color:#1A1400; font-size:18px;">Giao đơn ngay</strong><span style="color:#3a2a00;" id="quickSub">Bấm là đi</span></div>
         </div>
         <div class="role-card manager" id="go-manager">
           <div class="dot">📍</div>
@@ -1805,10 +1827,11 @@ async function renderMooncakeHome(){
       </div>
     `);
     document.getElementById('back').onclick = screenHome;
-    document.getElementById('go-driver').onclick = () => screenDriverSetup();
     (function(){
       const saved = getLocal('driver-name');
-      if(saved){ const q = document.getElementById('quickSub'); if(q) q.textContent = 'Tài xế: ' + saved; }
+      if(saved){ const q = document.getElementById('quickSub'); if(q) q.textContent = 'Tài xế: ' + saved;
+        const rl = document.querySelector('.role-list');
+        if(rl){ const a = document.createElement('div'); a.className = 'settings-note'; a.style.cssText = 'text-align:center;padding:8px;text-decoration:underline;cursor:pointer;'; a.textContent = 'Đổi tên tài xế'; a.onclick = () => screenDriverSetup(); rl.appendChild(a); } }
       document.getElementById('go-quick').onclick = () => {
         const nm = getLocal('driver-name');
         if(!nm){ screenDriverSetup(); return; }
@@ -1968,19 +1991,19 @@ async function renderMooncakeHome(){
           <p>Nhập thông tin đơn, rồi bấm hoàn tất.</p>
         </div>
         <label class="settings-label">Số điện thoại khách *</label>
-        <input type="tel" id="phone" class="input" placeholder="VD: 0909 123 456" value="${esc(ex.phone||'')}">
+        <input type="tel" id="phone" class="input" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="VD: 0909 123 456" value="${esc(ex.phone||'')}">
         <label class="settings-label" style="margin-top:10px;">Tên khách</label>
-        <input type="text" id="cname" class="input" placeholder="VD: Chị Lan" value="${esc(ex.name||'')}">
+        <input type="text" id="cname" class="input" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="VD: Chị Lan" value="${esc(ex.name||'')}">
         <label class="settings-label" style="margin-top:10px;">Địa chỉ</label>
-        <input type="text" id="caddr" class="input" placeholder="VD: 12 Hương Lộ 6, ấp 3" value="${esc(ex.address||'')}">
+        <input type="text" id="caddr" class="input" autocomplete="off" enterkeyhint="next" placeholder="VD: 12 Hương Lộ 6, ấp 3" value="${esc(ex.address||'')}">
         <label class="settings-label" style="margin-top:10px;">Tiền bill (đ)</label>
-        <input type="tel" id="cbill" class="input" placeholder="VD: 250000" value="${ex.bill?esc(String(ex.bill)):''}">
+        <input type="tel" id="cbill" class="input" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="VD: 250000" value="${ex.bill?esc(String(ex.bill)):''}">
         <label class="settings-label" style="margin-top:10px;">Thanh toán</label>
         <div class="chip-row" id="payRow" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
         <label class="settings-label" style="margin-top:10px;">Loại hàng</label>
         <div class="chip-row" id="goodsRow" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
         <label class="settings-label" style="margin-top:10px;">Ghi chú</label>
-        <input type="text" id="cnote" class="input" placeholder="VD: gọi trước khi tới" value="${esc(ex.note||'')}">
+        <input type="text" id="cnote" class="input" autocomplete="off" enterkeyhint="done" placeholder="VD: gọi trước khi tới" value="${esc(ex.note||'')}">
         <div class="btn-row" style="margin-top:14px;">
           <button class="btn btn-primary" id="check">Kiểm tra & Hoàn tất</button>
         </div>
@@ -2501,7 +2524,7 @@ async function screenManagerCustomers(){
           <h1>🔍 Tra khách</h1>
           <p>Gõ tên hoặc số điện thoại (thiếu số cũng được) — chạm vào khách để xem.</p>
         </div>
-        <input type="text" id="q" inputmode="text" autocomplete="off" placeholder="Gõ tên hoặc SĐT…" style="font-size:20px;padding:16px;">
+        <input type="text" id="q" inputmode="text" autocomplete="off" autocapitalize="none" enterkeyhint="search" placeholder="Gõ tên hoặc SĐT…" style="font-size:20px;padding:16px;">
         <div id="result"></div>
         <div id="history" style="margin-top:14px;"><p class="settings-note">Đang tải…</p></div>
       </div>
