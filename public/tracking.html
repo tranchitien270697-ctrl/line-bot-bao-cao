@@ -412,6 +412,28 @@
 .rv-x{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px}
 .rv-mm{display:flex;gap:8px;margin-top:12px}.rv-mm div{flex:1;border-radius:12px;padding:9px 11px;font-size:12px;color:var(--muted)}.rv-mm b{display:block;font-size:14px;color:var(--text);margin-top:2px}
 .rv-mm .g{background:rgba(52,199,89,.09)}.rv-mm .r{background:rgba(255,69,58,.09)}
+
+  .hc-hero{margin:4px 16px 12px;padding:18px;border-radius:22px;background:linear-gradient(145deg,#1c2540,#12182b 60%,#2a1f10);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.35);position:relative;overflow:hidden}
+  .hc-hero:after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,159,10,.35),transparent 70%)}
+  .hc-hl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .hc-hv{font-size:44px;font-weight:800;line-height:1.1;margin:4px 0 8px;letter-spacing:-.02em}.hc-hv small{font-size:22px;font-weight:700;margin-left:2px;color:var(--muted)}
+  .hc-hs{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  .hc-tr{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}.hc-trt{font-size:11px;color:var(--muted);margin-bottom:8px}
+  .hc-bs{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;height:104px}
+  .hc-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+  .hc-bv{font-size:11px;color:var(--muted)}.hc-bar{width:100%;max-width:34px;border-radius:8px 8px 4px 4px;background:rgba(255,255,255,.14)}.hc-bar.on{background:linear-gradient(180deg,#ffb340,#ff9f0a)}
+  .hc-bl{font-size:11px;color:var(--muted)}.hc-bl.on{color:#ffb340;font-weight:700}
+  .hc-k{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 8px}
+  .hc-k>div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px}.hc-k b{display:block;font-size:24px;font-weight:800}.hc-k span{font-size:11.5px;color:var(--muted)}
+  .hc{margin:0 16px 10px;padding:14px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
+  .hc.hot{border-color:rgba(255,159,10,.55);box-shadow:0 0 0 1px rgba(255,159,10,.15) inset}
+  .hc-top{display:flex;align-items:center;gap:12px}
+  .hc-av{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#fff;flex:none}
+  .hc-nm{flex:1;min-width:0}.hc-n{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hc-s{font-size:12px;color:var(--muted);margin-top:2px}
+  .hc-h{font-size:26px;font-weight:800;letter-spacing:-.02em}.hc-h small{font-size:14px;color:var(--muted);margin-left:1px}
+  .hc-bars{margin-top:12px;display:grid;gap:6px}.hc-r{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}.hc-r span{width:58px;flex:none}
+  .hc-t{flex:1;height:8px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}.hc-t i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ff9f0a,#ffcc66)}.hc-t i.p{background:rgba(255,255,255,.32)}
+  .hc-f{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap}.hc-pv{margin-left:auto;font-size:11.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1209,47 +1231,57 @@
     if(!wrap) return;
     wrap.innerHTML = '<p class="empty5">Đang tải…</p>';
     const vn = new Date(Date.now()+7*3600*1000), todayS = vn.toISOString().slice(0,10), curM = todayS.slice(0,7);
-    let py = Number(month.slice(0,4)), pm = Number(month.slice(5,7))-1; if(pm<1){ pm=12; py--; }
-    const prevM = py+'-'+String(pm).padStart(2,'0');
-    const [r, rp] = await Promise.all([apiGet('/api/hours?month=' + month), apiGet('/api/hours?month=' + prevM)]);
-    const list = (r.ok ? r.data : []).slice();
-    const plist = rp.ok ? rp.data : [];
+    const ms = []; { let y = Number(month.slice(0,4)), m = Number(month.slice(5,7)); for(let k=0;k<6;k++){ ms.unshift(y+'-'+String(m).padStart(2,'0')); m--; if(m<1){ m=12; y--; } } }
+    const res = await Promise.all(ms.map(function(m){ return apiGet('/api/hours?month='+m); }));
+    const byM = {}; ms.forEach(function(m,k){ byM[m] = res[k].ok ? res[k].data : []; });
+    const list = (byM[month]||[]).slice(), plist = byM[ms[4]]||[], prevM = ms[4];
     if(!list.length){ wrap.innerHTML = '<p class="empty5">Chưa có dữ liệu giờ công tháng này.</p>'; return; }
-    const dim = new Date(Date.UTC(Number(month.slice(0,4)), Number(month.slice(5,7)), 0)).getUTCDate();
-    const pdim = new Date(Date.UTC(py, pm, 0)).getUTCDate();
+    const dimOf = function(m){ return new Date(Date.UTC(Number(m.slice(0,4)), Number(m.slice(5,7)), 0)).getUTCDate(); };
+    const dim = dimOf(month), pdim = dimOf(prevM);
     const isCur = month === curM;
     const elapsed = isCur ? Math.max(1, Number(todayS.slice(8,10)) - 1) : dim;
     const H = function(e){ return Number(e.totalHours)||0; };
     const sum = function(a, f){ return a.reduce(function(t,e){ return t + f(e); },0); };
     const tot = sum(list,H), totDays = sum(list,function(e){ return Number(e.days)||0; });
     const ptot = sum(plist,H), ptotDays = sum(plist,function(e){ return Number(e.days)||0; });
-    const perDay = tot/elapsed, pperDay = ptot/pdim;
-    const proj = perDay*dim;
+    const perDay = tot/elapsed, pperDay = ptot/pdim, proj = perDay*dim;
     const pct = pperDay>0 ? (perDay/pperDay-1)*100 : null;
+    const avgShift = totDays>0 ? tot/totDays : 0, pavgShift = ptotDays>0 ? ptot/ptotDays : 0;
+    // xu hướng 6 tháng: giờ/ngày của cả shop
+    const trend = ms.map(function(m){ const t = sum(byM[m]||[],H); const d = (m===curM) ? Math.max(1, Number(todayS.slice(8,10))-1) : dimOf(m); return {m:m, v: t/d, has: (byM[m]||[]).length>0}; });
+    const tmx = Math.max.apply(null, trend.map(function(t){ return t.v; }).concat([1]));
+    const bars = trend.map(function(t){ const on = t.m===month; return '<div class="hc-b"><div class="hc-bv">'+(t.has?Math.round(t.v):'–')+'</div><div class="hc-bar'+(on?' on':'')+'" style="height:'+Math.max(4, t.v/tmx*64)+'px"></div><div class="hc-bl'+(on?' on':'')+'">T'+parseInt(t.m.slice(5),10)+'</div></div>'; }).join('');
     const pmap = {}; plist.forEach(function(e){ pmap[e.name] = e; });
     list.sort(function(a,b){ return H(b)-H(a); });
-    const mx = H(list[0]) || 1;
-    const avgShift = totDays>0 ? tot/totDays : 0, pavgShift = ptotDays>0 ? ptot/ptotDays : 0;
+    const mx = Math.max(H(list[0]), 1);
     const full = list.filter(function(e){ return (Number(e.days)||0) >= Math.max(3, elapsed*0.5); });
     const part = list.filter(function(e){ return full.indexOf(e) < 0; });
-    const row = function(e){
+    const initials = function(n){ const w = String(n||'?').trim().split(/\s+/); return (w.length>1 ? w[w.length-2][0]+w[w.length-1][0] : w[0].slice(0,2)).toUpperCase(); };
+    const hues = [28,200,150,280,340,50,180,10];
+    const card = function(e, rank){
       const d = Number(e.days)||0, h = H(e), tb = d ? h/d : 0, pe = pmap[e.name];
-      let sub = d+' ngày công · TB '+tb.toFixed(1)+'h/ngày';
-      let right = '';
-      if(pe && Number(pe.days)>0){ const ptb = Number(pe.totalHours)/Number(pe.days); const dd = tb-ptb; right = Math.abs(dd)<0.2 ? '<span class="pill n">= T trước</span>' : '<span class="pill '+(dd>0?'w':'n')+'">'+(dd>0?'+':'−')+Math.abs(dd).toFixed(1)+'h/ngày</span>'; }
-      else right = '<span class="pill n">Mới</span>';
-      const long = tb >= 10;
-      return lrow({name:esc(e.name), val:(Math.round(h*10)/10).toLocaleString('vi-VN')+'h', sub:sub, right:right, al:long, pct:h/mx*100, color:long?'linear-gradient(90deg,#ff9f0a,#ffcc66)':null});
+      const ph = pe ? H(pe) : 0, pd = pe ? Number(pe.days)||0 : 0, ptb = pd ? ph/pd : 0;
+      const dd = tb - ptb, long = tb >= 10;
+      let tag = !pe ? '<span class="pill n">Mới</span>' : (Math.abs(dd)<0.2 ? '<span class="pill n">= T trước</span>' : '<span class="pill '+(dd>0?'w':'u')+'">'+(dd>0?'▲ +':'▼ ')+Math.abs(dd).toFixed(1)+'h/ngày</span>');
+      const medal = rank===1 ? '🥇' : rank===2 ? '🥈' : rank===3 ? '🥉' : '';
+      const hue = hues[(e.name||'').length % hues.length];
+      return '<div class="hc'+(long?' hot':'')+'">'+
+        '<div class="hc-top"><div class="hc-av" style="background:linear-gradient(135deg,hsl('+hue+',70%,55%),hsl('+(hue+30)+',70%,40%))">'+esc(initials(e.name))+'</div>'+
+        '<div class="hc-nm"><div class="hc-n">'+(medal?medal+' ':'')+esc(e.name)+'</div><div class="hc-s">'+d+' ngày công · TB '+tb.toFixed(1)+'h/ngày</div></div>'+
+        '<div class="hc-h">'+(Math.round(h*10)/10).toLocaleString('vi-VN')+'<small>h</small></div></div>'+
+        '<div class="hc-bars"><div class="hc-r"><span>Tháng này</span><div class="hc-t"><i style="width:'+(h/mx*100)+'%"></i></div></div>'+
+        '<div class="hc-r"><span>T trước</span><div class="hc-t"><i class="p" style="width:'+Math.min(100,ph/mx*100)+'%"></i></div></div></div>'+
+        '<div class="hc-f">'+tag+(long?'<span class="pill w">Làm nhiều giờ</span>':'')+'<span class="hc-pv">T trước '+(pe?(Math.round(ph*10)/10).toLocaleString('vi-VN')+'h':'—')+'</span></div></div>';
     };
-    const projLine = isCur ? '<span>Dự kiến cả tháng ~'+Math.round(proj).toLocaleString('vi-VN')+'h</span>' : '<span>T trước '+Math.round(ptot).toLocaleString('vi-VN')+'h</span>';
     const pill = pct===null ? '' : '<span class="pill '+(pct>0?'w':'u')+'">'+(pct>0?'▲ +':'▼ ')+Math.abs(pct).toFixed(0)+'% giờ/ngày</span>';
     wrap.innerHTML =
-      hero5(isCur?'Tổng giờ công đến hết ngày '+elapsed:'Tổng giờ công cả tháng', Math.round(tot).toLocaleString('vi-VN')+'h', pill+projLine)+
-      '<div class="stat2"><div class="st"><div class="l">Nhân viên</div><div class="v">'+list.length+'</div></div><div class="st"><div class="l">Giờ TB mỗi ngày (cả shop)</div><div class="v">'+perDay.toFixed(0)+'h</div><div class="l">T trước '+pperDay.toFixed(0)+'h</div></div></div>'+
-      '<div class="stat2"><div class="st"><div class="l">TB mỗi ca</div><div class="v">'+avgShift.toFixed(1)+'h</div><div class="l">T trước '+(pavgShift?pavgShift.toFixed(1):'—')+'h</div></div><div class="st"><div class="l">Tổng ngày công</div><div class="v">'+totDays+'</div><div class="l">T trước '+ptotDays+'</div></div></div>'+
-      '<div class="sec5"><span>Nhân viên chính</span><span class="pill n">'+full.length+' người</span></div>'+full.map(row).join('')+
-      (part.length ? '<div class="sec5" style="margin-top:14px"><span>Làm ít ngày / thời vụ</span><span class="pill n">'+part.length+' người</span></div>'+part.map(row).join('') : '')+
-      '<p class="settings-note" style="margin:8px 16px 24px">Thanh cam = TB từ 10h/ngày trở lên. Pill bên phải so TB giờ/ngày với tháng trước.</p>';
+      '<div class="hc-hero"><div class="hc-hl">'+(isCur?'Tổng giờ công đến hết ngày '+elapsed:'Tổng giờ công cả tháng')+'</div><div class="hc-hv">'+Math.round(tot).toLocaleString('vi-VN')+'<small>h</small></div>'+
+      '<div class="hc-hs">'+pill+(isCur?'<span>Dự kiến cả tháng ~'+Math.round(proj).toLocaleString('vi-VN')+'h</span>':'<span>T trước '+Math.round(ptot).toLocaleString('vi-VN')+'h</span>')+'</div>'+
+      '<div class="hc-tr"><div class="hc-trt">Giờ công / ngày của cả shop · 6 tháng</div><div class="hc-bs">'+bars+'</div></div></div>'+
+      '<div class="hc-k"><div><b>'+list.length+'</b><span>Nhân viên</span></div><div><b>'+perDay.toFixed(0)+'h</b><span>Giờ/ngày · T trước '+pperDay.toFixed(0)+'h</span></div><div><b>'+avgShift.toFixed(1)+'h</b><span>TB mỗi ca · T trước '+(pavgShift?pavgShift.toFixed(1):'—')+'h</span></div><div><b>'+totDays+'</b><span>Ngày công · T trước '+ptotDays+'</span></div></div>'+
+      '<div class="sec5"><span>Nhân viên chính</span><span class="pill n">'+full.length+' người</span></div>'+full.map(function(e,k){ return card(e,k+1); }).join('')+
+      (part.length ? '<div class="sec5" style="margin-top:6px"><span>Làm ít ngày / thời vụ</span><span class="pill n">'+part.length+' người</span></div>'+part.map(function(e){ return card(e,0); }).join('') : '')+
+      '<p class="settings-note" style="margin:8px 16px 24px">Viền cam = TB từ 10h/ngày trở lên. Pill so TB giờ/ngày với tháng trước.</p>';
   }
 
   function fmtVND(n){ return new Intl.NumberFormat('vi-VN').format(Math.round(n)) + ' D'; }
