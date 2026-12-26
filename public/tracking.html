@@ -2008,26 +2008,26 @@ async function renderMooncakeHome(){
       <div class="screen">
         <div class="landing-hero" style="padding-left:0;padding-right:0;">
           <h1>Xác nhận giao hàng</h1>
-          <p>Nhập thông tin đơn, rồi bấm hoàn tất.</p>
+          <p>Gõ SĐT + tên, còn lại chạm chọn.</p>
         </div>
-        <div class="sec-step"><b>1</b> Khách</div>
         <label class="settings-label">Số điện thoại khách *</label>
         <input type="tel" id="phone" class="input" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="VD: 0909 123 456" value="${esc(ex.phone||'')}">
         <label class="settings-label">Tên khách</label>
-        <input type="text" id="cname" class="input" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="VD: Chị Lan" value="${esc(ex.name||'')}">
-        <label class="settings-label">Địa chỉ</label>
-        <input type="text" id="caddr" class="input" autocomplete="off" enterkeyhint="next" placeholder="VD: 12 Hương Lộ 6, ấp 3" value="${esc(ex.address||'')}">
-        <div class="sec-step"><b>2</b> Tiền</div>
-        <label class="settings-label">Tiền bill (đ)</label>
-        <input type="tel" id="cbill" class="input" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="VD: 250000" value="${ex.bill?esc(String(ex.bill)):''}">
+        <input type="text" id="cname" class="input" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="VD: Chị Lan" value="${esc(ex.name||'')}">
+        <label class="settings-label">Tiền bill</label>
+        <div class="chip-row chip3" id="billRow"></div>
+        <input type="tel" id="cbill" class="input" inputmode="numeric" autocomplete="off" placeholder="Gõ số tiền" value="${ex.bill?esc(String(ex.bill)):''}" style="display:none; margin-top:8px;">
         <div class="money-preview" id="billPrev"></div>
         <label class="settings-label">Thanh toán</label>
         <div class="chip-row chip3" id="payRow"></div>
-        <div class="sec-step"><b>3</b> Hàng</div>
         <label class="settings-label">Loại hàng</label>
         <div class="chip-row chip3" id="goodsRow"></div>
-        <label class="settings-label">Ghi chú (nếu có)</label>
-        <input type="text" id="cnote" class="input" autocomplete="off" enterkeyhint="done" placeholder="VD: gọi trước khi tới" value="${esc(ex.note||'')}">
+        <label class="settings-label">Địa chỉ</label>
+        <div class="chip-row chip3" id="addrRow"></div>
+        <input type="text" id="caddr" class="input" autocomplete="off" placeholder="Gõ địa chỉ" value="${esc(ex.address||'')}" style="display:none; margin-top:8px;">
+        <label class="settings-label">Ghi chú</label>
+        <div class="chip-row chip3" id="noteRow"></div>
+        <input type="text" id="cnote" class="input" autocomplete="off" placeholder="Gõ ghi chú" value="${esc(ex.note||'')}" style="display:none; margin-top:8px;">
         <div class="btn-row" style="margin-top:14px;">
           <button class="btn btn-primary" id="check" style="min-height:64px; font-size:19px;">✅ Hoàn tất đơn</button>
         </div>
@@ -2042,18 +2042,61 @@ async function renderMooncakeHome(){
       row.querySelectorAll('button').forEach(b => { b.onclick = () => { orderExtra[key] = (orderExtra[key] === b.getAttribute('data-v')) ? '' : b.getAttribute('data-v'); paint(); }; });
       paint();
     }
+    if(!orderExtra.pay) orderExtra.pay = 'Tiền mặt';
     chips('payRow', ['Tiền mặt','Chuyển khoản','Đã trả trước'], 'pay');
     chips('goodsRow', ['Fresh','FMCG','Cả hai'], 'goods');
-    (function(){ const bi = document.getElementById('cbill'), bp = document.getElementById('billPrev');
-      const upd = () => { const n = Number(String(bi.value).replace(/[^0-9]/g,'')); bp.textContent = n ? '= ' + n.toLocaleString('vi-VN') + ' đ' : ''; };
-      bi.addEventListener('input', upd); upd(); })();
+    // chip nhap nhanh: chon 1 nut -> gan vao o an; "Khác" -> hien o go
+    function pickRow(rowId, opts, inputId, fmt, onChange){
+      const row = document.getElementById(rowId), inp = document.getElementById(inputId);
+      let list = opts.slice();
+      let cur = inp.value.trim();
+      function render2(){
+        const known = list.map(o => o.v);
+        const other = cur && !known.includes(cur);
+        row.innerHTML = list.map(o => '<button type="button" class="btn btn-outline" data-v="' + esc(o.v) + '">' + esc(o.t) + '</button>').join('') +
+          '<button type="button" class="btn btn-outline" data-v="__other">' + (other ? esc(fmt ? fmt(cur) : cur) : '✏️ Khác') + '</button>';
+        row.querySelectorAll('button').forEach(b => {
+          const v = b.getAttribute('data-v');
+          const on = v === '__other' ? other : v === cur;
+          b.style.background = on ? 'var(--amber)' : ''; b.style.color = on ? '#1A1400' : '';
+          b.onclick = () => {
+            if(v === '__other'){ inp.style.display = 'block'; inp.focus(); return; }
+            cur = (cur === v) ? '' : v; inp.value = cur; inp.style.display = 'none'; if(onChange) onChange(); render2();
+          };
+        });
+      }
+      inp.addEventListener('input', () => { cur = inp.value.trim(); if(onChange) onChange(); });
+      inp.addEventListener('blur', () => { if(inp.value.trim()) { inp.style.display = 'none'; } render2(); });
+      render2();
+      return { setOptions(o){ list = o; render2(); }, set(v){ cur = v; inp.value = v; render2(); } };
+    }
+    const bi = document.getElementById('cbill'), bp = document.getElementById('billPrev');
+    const updBill = () => { const n = Number(String(bi.value).replace(/[^0-9]/g,'')); bp.textContent = n ? '= ' + n.toLocaleString('vi-VN') + ' đ' : ''; };
+    pickRow('billRow', [['50000','50k'],['100000','100k'],['150000','150k'],['200000','200k'],['300000','300k'],['500000','500k']].map(x => ({v:x[0], t:x[1]})), 'cbill', v => Number(v).toLocaleString('vi-VN') + 'đ', updBill);
+    updBill();
+    const addrCtl = pickRow('addrRow', [], 'caddr', null, null);
+    pickRow('noteRow', ['Gọi trước','Gửi bảo vệ','Không nghe máy'].map(x => ({v:x, t:x})), 'cnote', null, null);
+    // dia chi hay giao gan day -> nut chon nhanh
+    (async () => {
+      try{
+        const d = new Date(); const m = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+        const r = await apiGet('/api/delivery/list?month=' + m);
+        const rows = (r.ok && r.data && r.data.rows) ? r.data.rows : [];
+        const cnt = {};
+        rows.forEach(o => { const a = String(o.address||'').trim(); if(a) cnt[a] = (cnt[a]||0) + 1; });
+        let top = Object.keys(cnt).sort((a,b) => cnt[b]-cnt[a]).slice(0,5);
+        const curA = document.getElementById('caddr').value.trim();
+        if(curA && !top.includes(curA)) top.unshift(curA);
+        addrCtl.setOptions(top.map(x => ({v:x, t:x.length > 22 ? x.slice(0,21) + '…' : x})));
+      }catch(e){}
+    })();
     document.getElementById('phone').onblur = async () => {
       const ph = normPhone(document.getElementById('phone').value);
       if(ph.length < 9) return;
       const nm = document.getElementById('cname'), ad = document.getElementById('caddr');
-      if(nm.value || ad.value) return;
+      if(nm.value) return;
       const lr = await apiGet('/api/delivery/last/' + ph);
-      if(lr.ok && lr.data && lr.data.ok){ if(!nm.value) nm.value = lr.data.name || ''; if(!ad.value) ad.value = lr.data.address || ''; }
+      if(lr.ok && lr.data && lr.data.ok){ if(!nm.value) nm.value = lr.data.name || ''; if(!ad.value && lr.data.address){ addrCtl.setOptions([{v:lr.data.address, t:lr.data.address.length > 22 ? lr.data.address.slice(0,21) + '…' : lr.data.address}]); addrCtl.set(lr.data.address); } }
     };
     function collectExtra(){
       orderExtra.phone = normPhone(document.getElementById('phone').value);
