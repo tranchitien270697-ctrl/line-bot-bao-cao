@@ -130,6 +130,42 @@ app.post('/api/tracking/order', async (req, res) => {
   }
 });
 
+// ---------- Giao hang v2: luu chi tiet don (tab GiaoHang trong Google Sheet) ----------
+app.post('/api/delivery', async (req, res) => {
+  try {
+    const body = Object.assign({}, req.body, { key: CUSTOMER_SHEET_KEY, action: 'delivery_log' });
+    const r = await fetch(CUSTOMER_SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    res.json(await r.json());
+  } catch (e) {
+    console.error('delivery log error', e);
+    res.status(500).json({ error: 'delivery log failed' });
+  }
+});
+
+app.get('/api/delivery/list', async (req, res) => {
+  try {
+    let url = CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=delivery_list';
+    if (req.query.date) url += '&date=' + encodeURIComponent(req.query.date);
+    if (req.query.month) url += '&month=' + encodeURIComponent(req.query.month);
+    const r = await fetch(url);
+    res.json(await r.json());
+  } catch (e) {
+    console.error('delivery list error', e);
+    res.status(500).json({ error: 'delivery list failed' });
+  }
+});
+
+app.get('/api/delivery/last/:phone', async (req, res) => {
+  try {
+    const url = CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=delivery_last&phone=' + encodeURIComponent(req.params.phone);
+    const r = await fetch(url);
+    res.json(await r.json());
+  } catch (e) {
+    console.error('delivery last error', e);
+    res.status(500).json({ error: 'delivery last failed' });
+  }
+});
+
 app.get('/api/lunar-today', (req, res) => {
   try {
     const text = lunarCalendar.getTodayLunarText();
