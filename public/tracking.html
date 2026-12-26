@@ -1090,7 +1090,6 @@
         totalMap[p.n] = (totalMap[p.n]||0) + p.qty;
       });
     });
-    const top5 = Object.entries(totalMap).sort(function(a,b){ return b[1]-a[1]; }).slice(0,5);
     const avgPerDay = daysWithData > 0 ? grandTotal / daysWithData : 0;
     let totalAmtEst = 0; dayTotals.forEach(function(day){ day.products.forEach(function(p){ totalAmtEst += Number(p.amt)||0; }); });
     if(!totalAmtEst) totalAmtEst = r.data.reduce(function(s,d){ return s + (category === 'fresh' ? (Number(d.freshAmt)||0) : (Number(d.fmcgAmt)||0)); }, 0);
@@ -1110,10 +1109,6 @@
     const indRows = indList.map(function(a, i){
       return lrow({tap:true, attr:'data-ind="'+i+'"', name:esc(a.name)+' <span style="color:var(--muted);font-weight:400">›</span>', val:a.m==='a'?Math.round(a.cv/1e3).toLocaleString('vi-VN')+'k':a.cv.toFixed(1), sub:'T trước cùng kỳ '+(a.m==='a'?Math.round(a.pv/1e3).toLocaleString('vi-VN')+'k':a.pv.toFixed(1)), right:lossPill(a.pct), pct:Math.max(a.cv,0)/mxI*100, color:'linear-gradient(90deg,#ff453a,#ff8a80)'});
     }).join('');
-    const maxTop = top5.length ? top5[0][1] : 1;
-    const top5Rows = top5.map(function(item, i){
-      return lrow({name:(i+1)+'. '+esc(item[0]), val:item[1].toFixed(1), pct:item[1]/maxTop*100, color:'linear-gradient(90deg,#ff453a,#ff8a80)'});
-    }).join('');
     const daysSorted = dayTotals.slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
     const ALERT_THRESHOLD = 1.3;
     const maxDay = Math.max.apply(null, dayTotals.map(function(d){return d.total;}).concat([1]));
@@ -1122,15 +1117,7 @@
       return lrow({tap:true, al:isAlert, attr:'data-date="'+day.date+'"', name:(isAlert?'⚠️ ':'')+'Ngày '+fmtDayLabel(day.date), val:day.total.toFixed(1), sub:isAlert?'<span class="pill d">Bất thường +'+Math.round((day.total/avgPerDay-1)*100)+'% so TB</span>':'Bấm xem chi tiết ›', pct:day.total/maxDay*100, color:isAlert?'linear-gradient(90deg,#ff453a,#ff8a80)':null});
     }).join('');
     wrap.innerHTML = `
-      <div class="stat2" style="margin-top:2px;">
-        <div class="st"><div class="l">Hao hụt TB / ngày</div><div class="v">${avgPerDay.toFixed(1)}</div></div>
-        <div class="st"><div class="l">Thành tiền ước tính</div><div class="v" style="color:var(--red);font-size:17px;">${fmtVND(totalAmtEst)}</div></div>
-      </div>
-      <div class="sec5"><span>Theo ngành hàng · bấm xem sản phẩm</span><span class="pill n">${curD.length} ngày đầu tháng</span></div>
-      ${indRows || '<p class="empty5" style="margin:10px 16px">Chưa đủ dữ liệu so sánh.</p>'}
-      <div class="sec5" style="margin-top:14px;"><span>Top 5 mất nhiều nhất</span></div>
-      ${top5Rows}
-      <div class="sec5" style="margin-top:14px;"><span>Theo ngày</span></div>
+      <div class="sec5"><span>Theo ngày · bấm xem hao hụt từng ngày</span></div>
       <div id="lossDayList" style="padding-bottom:24px;">${dayRows}</div>
     `;
     document.querySelectorAll('#lossDayList [data-date]').forEach(function(el){
