@@ -93,6 +93,35 @@ app.get('/api/tracking/drivers', (req, res) => {
   res.json(Object.values(trackingDrivers));
 });
 
+app.get('/sw.js', (req, res) => {
+  res.set('Content-Type', 'application/javascript; charset=utf-8');
+  res.set('Cache-Control', 'no-cache');
+  res.set('Service-Worker-Allowed', '/');
+  res.send(`
+const C = 'bhx-shell-v1';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.add('/tracking')).catch(() => {})); });
+self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.pathname !== '/tracking') return;
+  e.respondWith((async () => {
+    const c = await caches.open(C);
+    const cached = await c.match('/tracking');
+    const net = fetch(e.request).then(async r => {
+      if (r && r.ok) {
+        const old = cached ? await cached.clone().text() : null;
+        const neu = await r.clone().text();
+        await c.put('/tracking', r.clone());
+        if (old !== null && old !== neu) { const cl = await self.clients.matchAll(); cl.forEach(x => x.postMessage('updated')); }
+      }
+      return r;
+    }).catch(() => cached);
+    return cached || net;
+  })());
+});
+`);
+});
+
 app.get('/manifest.webmanifest', (req, res) => {
   res.type('application/manifest+json').send(JSON.stringify({
     name: 'BHX 5152 Kế Sách', short_name: 'BHX 5152', start_url: '/tracking', scope: '/',
@@ -101,7 +130,7 @@ app.get('/manifest.webmanifest', (req, res) => {
   }));
 });
 app.get('/icon.svg', (req, res) => {
-  res.type('image/svg+xml').send('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#14171D"/><rect x="40" y="40" width="432" height="432" rx="90" fill="#F5A623"/><text x="256" y="300" font-family="Arial,sans-serif" font-size="150" font-weight="800" text-anchor="middle" fill="#1A1400">5152</text><text x="256" y="400" font-family="Arial,sans-serif" font-size="70" font-weight="700" text-anchor="middle" fill="#1A1400">GIAO HÀNG</text></svg>');
+  res.type('image/svg+xml').send('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB93B"/><stop offset="1" stop-color="#E0800F"/></linearGradient></defs><rect width="512" height="512" fill="#14171D"/><rect x="36" y="36" width="440" height="440" rx="104" fill="url(#g)"/><g transform="translate(96 120) scale(13)" fill="none" stroke="#1A1400" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5" fill="#FFB93B"/><circle cx="18.5" cy="18.5" r="2.5" fill="#FFB93B"/></g><text x="256" y="446" font-family="Arial,sans-serif" font-size="58" font-weight="800" text-anchor="middle" fill="#1A1400">5152</text></svg>');
 });
 
 app.post('/api/tracking/store', (req, res) => {
