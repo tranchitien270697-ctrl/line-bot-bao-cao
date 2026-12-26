@@ -562,7 +562,7 @@
     archive:'<polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/>'
   };
   function ic(n){ return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n]||'') + '</svg>'; }
-  const ID_ICON = {'go-revenue':'chart','go-industry-health':'trend','go-fresh-health':'leaf','go-loss-fresh':'trash','go-loss-fmcg':'archive','go-attendance':'clock','go-gifts':'box','go-staffmap':'pin','q-today':'box','q-lookup':'search','q-map':'pin','go-today-orders-public':'box','go-lookup':'search','go-manager':'shield'};
+  const ID_ICON = {'go-revenue':'chart','go-industry-health':'trend','go-fresh-health':'leaf','go-loss':'trash','go-attendance':'clock','go-gifts':'box','go-staffmap':'pin','q-today':'box','q-lookup':'search','q-map':'pin','go-today-orders-public':'box','go-lookup':'search','go-manager':'shield'};
   function iconify(){
     Object.keys(ID_ICON).forEach(id => { const el = document.getElementById(id); if(!el) return; const t = el.querySelector('.si, .qi'); if(t && !t.querySelector('svg')) t.innerHTML = ic(ID_ICON[id]); });
     const hi = app.querySelector('.hero-giao .ico'); if(hi && !hi.querySelector('svg')) hi.innerHTML = ic('truck');
@@ -613,8 +613,7 @@
         <div class="sq" id="go-revenue"><div class="si g">📊</div><div class="sn">Doanh thu</div></div>
         <div class="sq" id="go-industry-health"><div class="si b">📈</div><div class="sn">Ngành hàng</div></div>
         <div class="sq" id="go-fresh-health"><div class="si g">🥗</div><div class="sn">Fresh</div></div>
-        <div class="sq" id="go-loss-fresh"><div class="si r">🥬</div><div class="sn">Hao hụt Fresh</div></div>
-        <div class="sq" id="go-loss-fmcg"><div class="si a">📦</div><div class="sn">Hao hụt FMCG</div></div>
+        <div class="sq" id="go-loss"><div class="si r">🗑️</div><div class="sn">Hao hụt</div></div>
         <div class="sq" id="go-attendance"><div class="si p">🕐</div><div class="sn">Giờ công</div></div>
         <div class="sq" id="go-gifts"><div class="si a">🎁</div><div class="sn">Hàng tặng 0đ</div></div>
       </div>
@@ -637,8 +636,7 @@
     document.getElementById('q-today').onclick = () => screenTodayOrders();
     document.getElementById('q-lookup').onclick = () => screenLookup();
     document.getElementById('go-revenue').onclick = () => screenRevenue();
-    document.getElementById('go-loss-fresh').onclick = () => screenLossHome('fresh');
-    document.getElementById('go-loss-fmcg').onclick = () => screenLossHome('fmcg');
+    document.getElementById('go-loss').onclick = () => screenLossPicker();
     document.getElementById('go-fresh-health').onclick = () => screenFreshHealth();
     document.getElementById('go-industry-health').onclick = () => screenIndustryHealth();
     document.getElementById('go-attendance').onclick = () => screenEmployees();
@@ -1076,6 +1074,21 @@
     } catch(e) { box.innerHTML = '<p class="empty5">Lỗi tải sản phẩm, thử lại sau.</p>'; }
   }
 
+  function screenLossPicker(){
+    stopTimers(); view = 'loss-pick';
+    const card = function(id, ico, title, desc, bg){ return '<div id="'+id+'" class="hc" style="display:flex;align-items:center;gap:14px;cursor:pointer;padding:18px;background:'+bg+'"><div class="hc-av" style="width:56px;height:56px;font-size:28px;background:rgba(255,255,255,.12)">'+ico+'</div><div class="hc-nm"><div class="hc-n" style="font-size:19px">'+title+'</div><div class="hc-s" style="white-space:normal">'+desc+'</div></div><div style="font-size:22px;color:var(--muted)">›</div></div>'; };
+    render(`
+      <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
+      ${pageHead('Hao hụt','Chọn nhóm hàng muốn xem')}
+      <div style="height:6px"></div>
+      ${card('pick-fresh','🥬','Hao hụt Fresh','Thịt, cá, rau củ, trái cây, trứng · xem theo ngày','linear-gradient(135deg,rgba(52,199,89,.16),var(--surface))')}
+      ${card('pick-fmcg','📦','Hao hụt FMCG','Hàng tiêu dùng, đồ khô, nước giải khát · xem theo ngày','linear-gradient(135deg,rgba(255,159,10,.16),var(--surface))')}
+    `);
+    document.getElementById('back').onclick = screenHome;
+    document.getElementById('pick-fresh').onclick = function(){ screenLossHome('fresh'); };
+    document.getElementById('pick-fmcg').onclick = function(){ screenLossHome('fmcg'); };
+  }
+
   async function screenLossHome(category){
     stopTimers();
     view = 'loss-home';
@@ -1086,7 +1099,7 @@
       ${pageHead('Hao hụt '+catLabel,'Theo dõi hao hụt '+catDesc+' theo ngày')}
       <div id="lossContent"><p class="empty5">Đang tải…</p></div>
     `);
-    document.getElementById('back').onclick = screenHome;
+    document.getElementById('back').onclick = screenLossPicker;
     const wrap = document.getElementById('lossContent');
     const r = await apiGet('/api/loss');
     if(!r.ok || !r.data || !r.data.length){
