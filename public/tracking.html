@@ -464,6 +464,9 @@ a,button,input,select,textarea{font-family:inherit}
   "use strict";
 
   const API = "";
+  let __cur = null;
+  const __DATA = {screenHome:1,screenFreshHealth:1,screenFreshGroup:1,screenIndustryHealth:1,screenIndustryGroup:1,screenLossPicker:1,screenLossHome:1,screenLossGroup:1,screenLossDayDetail:1,screenEmployees:1,screenStock:1,screenCongViec:1,screenOnlineOrders:1,screenGifts:1,screenRevenue:1,screenRevenueDayDetail:1,screenTopProducts:1,screenVisitStats:1,screenTodayOrders:1};
+  function __curSet(f, a){ __cur = __DATA[f.name] ? [f, Array.prototype.slice.call(a)] : null; }
 
   const __gc = {}; const __gp = {};
   let __bust = '';
@@ -599,7 +602,7 @@ a,button,input,select,textarea{font-family:inherit}
   }
 
   // ---------- TRANG CHU (HUB) ----------
-  async function screenHome(){
+  async function screenHome(){ __curSet(screenHome, arguments);
     keepAwake(false);
     stopTimers();
     view = 'home';
@@ -780,7 +783,7 @@ a,button,input,select,textarea{font-family:inherit}
   function monthChips(months,cls,labelFn){ return months.map(function(m){ return '<div class="mchip '+cls+'" data-month="'+m+'">'+labelFn(m)+'</div>'; }).join(''); }
   function setChipOn(cls,month){ document.querySelectorAll('.'+cls).forEach(function(b){ b.classList.toggle('on', b.dataset.month===month); var on=b.dataset.month===month; if(on&&b.scrollIntoView) try{b.scrollIntoView({inline:'center',block:'nearest'});}catch(e){} }); }
 
-  async function screenFreshHealth(){
+  async function screenFreshHealth(){ __curSet(screenFreshHealth, arguments);
     stopTimers();
     view = 'fresh-health';
     render(`
@@ -848,7 +851,7 @@ a,button,input,select,textarea{font-family:inherit}
   }
 
   const FRESH_MAP = {"ĐÙI GÀ GÓC TƯ":"Thịt Gia Cầm Các Loại","KHOAI TÂY":"Củ quả CL","MẬN AN PHƯỚC":"Trái cây nội CL","DƯA HẤU ĐỎ":"Trái cây nội CL","BẮP CẢI THẢO (KG)":"Củ quả CL","BẮP CẢI TRẮNG (KG)":"Củ quả CL","BẦU SAO":"Củ quả CL","BÍ XANH":"Củ quả CL","DƯA LEO":"Củ quả CL","KHOAI LANG NHẬT":"Củ quả CL","BẮP CẢI TRÁI TIM (KG)":"Củ quả CL","XOÀI KEO":"Trái cây nội CL","MƯỚP HƯƠNG":"Củ quả CL","Bắp Cải Tím (Kg)":"Củ quả CL","THANH LONG":"Trái cây nội CL","THỊT ĐÙI HEO C.P":"Thịt Heo Các Loại","ỨC GÀ CÓ XƯƠNG":"Thịt Gia Cầm Các Loại","BA RỌI HEO C.P":"Thịt Heo Các Loại","SƯỜN NON HEO C.P":"Thịt Heo Các Loại","THỊT XAY C.P":"Thịt Heo Các Loại","SƯỜN CỐT LẾT C.P":"Thịt Heo Các Loại","MỰC ỐNG NC":"Hải sản","CÁ HƯỜNG LÀM SẠCH":"Cá biển","THỊT NẠC HEO C.P":"Thịt Heo Các Loại","CÁ BASA CẮT KHÚC":"Cá nước ngọt","BƯỞI DA XANH (KG)":"Trái cây nội CL","DƯA LƯỚI TRÒN RUỘT CAM":"Trái cây nội CL","DƯA HẤU KHÔNG HẠT":"Trái cây nội CL","CHÂN GIÒ HEO C.P":"Thịt Heo Các Loại","XƯƠNG GÀ":"Thịt Gia Cầm Các Loại","CÁ MÓ LÀM SẠCH":"Cá biển","Ức gà phi lê có da (KG)":"Thịt Gia Cầm Các Loại","ĐUÔI HEO C.P":"Thịt Heo Các Loại","BÍ ĐỎ TRÒN":"Rau Củ Dài Ngày","XƯƠNG HEO CÓ THỊT C.P":"Thịt Heo Các Loại","BÚN TƯƠI BA KHÁNH 500GR":"Rau CL","THỊT ỐC BƯƠU":"Thủy Sản Chế Biến","MÁ ĐÙI GÀ CẮT SẴN":"Thịt Gia Cầm Các Loại","CÀ CHUA BEEF":"Củ quả CL","CÁ CHIM NƯỚC NGỌT LÀM SẠCH":"Cá nước ngọt","ẾCH LÀM SẠCH":"Thủy Sản Chế Biến","BẮP MỸ (TRÁI)":"Củ quả CL","ĐÙI TỎI GÀ MỸ":"Thịt Gia Cầm Các Loại","CÁNH GÀ NHẬP KHẨU":"Thịt Gia Cầm Các Loại","CÁNH GÀ NHẬP KHẨU TÚI 500G":"Thịt Gia Cầm Các Loại","HÀU SỮA TBD HL 300G":"CÁ - THỦY HẢI SẢN ĐÓNG GÓI","QUÝT MINI":"Trái cây ngoại CL","LÊ ĐƯỜNG":"Trái cây ngoại CL","CHÂN GÀ NHẬP KHẨU":"Thịt Gia Cầm Các Loại","NẤM ĐÙI GÀ BABY TQ GÓI 200GR":"Nấm Các Loại","THANH LONG RUỘT ĐỎ":"Trái cây nội CL","CÁNH TỎI GÀ NHẬP KHẨU":"Thịt Gia Cầm Các Loại","LÊ XANH":"Trái cây ngoại CL","SƯỜN QUE HEO NK":"Thịt Heo Các Loại","BẠCH TUỘC":"Hải sản","CÁNH GIỮA GÀ NHẬP KHẨU":"Thịt Gia Cầm Các Loại","ME CHUA VẮT 250GR":"Rau Củ Dài Ngày","CAM SÀNH VẮT NƯỚC":"Trái cây nội CL","HÀNH TÍM TÚI 200GR":"Rau Củ Dài Ngày","HÀNH TÂY":"Củ quả CL","CÀ RỐT (KG)":"Củ quả CL","TỎI TÍM TRUNG QUỐC TÚI 200GR":"Rau Củ Dài Ngày","RÂU MỰC NHẬP KHẨU":"Thủy Sản Chế Biến","CÁ DIÊU HỒNG LÀM SẠCH":"Cá nước ngọt","RAU MÁ 200GR":"Rau CL","CẢI BẸ XANH GÓI 500G.":"Rau CL","CẢI THÌA GÓI 500G.":"Rau CL","RAU DỀN GÓI 500G.":"Rau CL","RAU MỒNG TƠI GÓI 500G.":"Rau CL","RAU MUỐNG HẠT GÓI 500G.":"Rau CL","CÀ CHUA BI HỘP 300G":"Củ quả CL","KHỔ QUA VỈ 500 GR":"Củ quả CL","DA - MỠ HEO C.P":"Thịt Heo Các Loại","TỎI CÔ ĐƠN TÚI 200GR":"Rau Củ Dài Ngày","LÒNG GÀ KHAY 250GR":"Thịt Gia Cầm Các Loại","NHO ĐỎ KHÔNG HẠT CRIMSON":"Trái cây ngoại CL","GÀ VƯỜN ĐẤT ĐỎ":"Thịt Gia Cầm Các Loại","TIM GÀ KHAY 250GR":"Thịt Gia Cầm Các Loại","MIẾN TƯƠI SONG LONG GÓI 200GR":"Nấm Các Loại","NẤM KIM CHÂM TQ 150GR":"Nấm Các Loại","NẤM HẢI SẢN TQ 150GR":"Nấm Các Loại","CÁ HỒI COHO CẮT KHÚC (KG)":"Cá biển","ĐẦU CÁ HỒI SALAR LÀM SẠCH (KG)":"Cá biển","LỰU NGỌT TỨ XUYÊN (KG)":"Trái cây ngoại CL","XÀ LÁCH BÚP MỠ GÓI 300GR":"Rau CL","XÀ LÁCH LOLO XANH GÓI 300GR":"Rau CL","TÁO QUEEN NEW ZEALAND TÚI (700GR)":"Trái cây ngoại CL","TÁO NAM PHI GIÒN NGỌT TÚI 1KG":"Trái cây ngoại CL","ĐẬU COVE TÚI 250GR":"Củ quả CL","CHANH DÂY VỈ (4 TRÁI)":"Trái cây nội CL","GIÁ MẦM SẠCH GÓI 300GR":"Rau CL","DƯA LEO BABY VỈ 500GR":"Củ quả CL","THỊT SÒ LÔNG KHAY 250G":"Thủy Sản Chế Biến","BÔNG CẢI XANH NK (KG)":"Củ quả CL","MIẾN TƯƠI KIỂU HÀN QUỐC GÓI 200G":"Nấm Các Loại","CÁNH GÀ":"Thịt Gia Cầm Các Loại","SU SU":"Củ quả CL","CHUỐI GIÀ GIỐNG NAM MỸ":"Trái cây nội CL","CẢI NGỌT (KG)":"Rau CL","CÀ CHUA (KG)":"Củ quả CL","GỪNG VN":"Rau Củ Dài Ngày","DƯA LEO BABY":"Củ quả CL","CỦ DỀN (KG)":"Củ quả CL","CẢI BẸ DÚN":"Rau CL","HÀNH LÁ (KG)":"Rau CL","ĐÙI TỎI GÀ":"Thịt Gia Cầm Các Loại","CÁ NỤC LÀM SẠCH":"Cá biển","ỚT CHUÔNG (KG)":"Củ quả CL","CHÂN GÀ":"Thịt Gia Cầm Các Loại","MỀ GÀ":"Thịt Gia Cầm Các Loại","CHÂN GIÒ HEO (ĐỨC)":"Thịt Heo Các Loại","CÁNH TỎI GÀ":"Thịt Gia Cầm Các Loại","NHO MẪU ĐƠN":"Trái cây ngoại CL","CẢI BẸ DÚN GÓI 500G.":"Rau CL","CẢI NGỌT GÓI 500G.":"Rau CL","HÀNH LÁ GÓI 100G":"Rau CL","CÀ CHUA SOCOLA HỘP 300G":"Củ quả CL","CỔ CÁ HỒI":"Cá biển","ĐUÔI CÁ HỒI":"Cá biển","HÚNG QUẾ GÓI 100GR":"Rau CL","TÍA TÔ GÓI 100GR":"Rau CL","XÀ LÁCH THUỶ TINH THUỶ CANH (CÂY)":"Rau CL","CAM SÀNH (KG)":"Trái cây nội CL","DƯA LƯỚI HOÀNG KIM":"Trái cây nội CL","BÒ VIÊN TƯƠI KHAY 200GR":"Thịt Bò Các Loại","CÁ TRỨNG NHẬP KHẨU (VỈ) 250GR":"Cá biển","GÀ MÍA HÀN QUỐC":"Thịt Gia Cầm Các Loại","QUÝT GIỐNG ÚC TÚI 800G":"Trái cây ngoại CL","CHÂN GÀ RÚT XƯƠNG KHAY 200G":"Thịt Gia Cầm Các Loại","NẤM HƯƠNG (NẤM ĐÔNG CÔ) GÓI 150GR":"Nấm Các Loại","GÀ DAI DA GIÒN HÀN QUỐC (CON)":"Thịt Gia Cầm Các Loại","RAU MỒNG TƠI (KG) - ĐP":"Rau CL","CÁ MÓ LÀM SẠCH (VỈ)":"Cá biển","DƯA LƯỚI VÀNG":"Trái cây nội CL","TÁO JOYA 3 TRÁI":"Trái cây ngoại CL","ĐÙI BÒ":"Thịt Bò Các Loại","BÔNG CẢI XANH (KG)":"Củ quả CL","BA CHỈ HEO NGA CẮT DÀI 500GR":"Thịt Heo Các Loại","CÀ RỐT TÚI 300GR":"Củ quả CL","TÁO NAM PHI GIÒN NGỌT 500GR":"Trái cây ngoại CL","BÍ ĐỎ HỒ LÔ (KG)":"Rau Củ Dài Ngày","LÊ HOÀNG KIM HỘP 2 TRÁI":"Trái cây ngoại CL","XÀ LÁCH LOLO TÍM GÓI 300G":"Rau CL","THỊT XAY C.P TÚI 200GR":"Thịt Heo Các Loại","THỊT XAY TÚI 100GR":"Thịt Heo Các Loại","NGÒ RÍ GÓI 50GR":"Rau CL","CÁ TRÊ LÀM SẠCH":"Cá nước ngọt","DIẾP CÁ GÓI 100GR":"Rau CL","COMBO 3 GÓI NẤM KIM CHÂM TQ 150GR":"Nấm Các Loại","CÁ LÓC LÀM SẠCH":"Cá nước ngọt","Xương gà vỉ 500gr":"Thịt Gia Cầm Các Loại","CÁ SẶC LÀM SẠCH":"Cá nước ngọt","VÈ MỰC NAM MỸ":"Thủy Sản Chế Biến","BÔNG CẢI XANH NK (CÂY)":"Củ quả CL","CÁ CHẠCH QUẾ":"Cá nước ngọt","NẠC THĂN C.P":"Thịt Heo Các Loại","XÀ LÁCH BÚP MỠ":"Rau CL","MỀ GÀ NHẬP KHẨU":"Thịt Gia Cầm Các Loại","RAU LANG GÓI 500G.":"Rau CL","ME CHUA VẮT":"Rau Củ Dài Ngày","HÀNH LÁ - NGÒ RÍ GÓI 100GR":"Rau CL","XÀ LÁCH LOLO XANH (CÂY)":"Rau CL","THỊT ỐC MÓNG TAY KHAY 250G":"Thủy Sản Chế Biến","BÍ HẠT DẺ NK (TRÁI)":"Củ quả CL","TÁO PINK LADY 4 TRÁI":"Trái cây ngoại CL","THỊT ỐC MÓNG TAY":"Thủy Sản Chế Biến","CỦ CẢI TRẮNG":"Củ quả CL","CHANH DÂY (KG)":"Trái cây nội CL","SƯỜN NON HEO (BRAZIL)":"Thịt Heo Các Loại","BẮP MỸ TÁCH HẠT VỈ 250GR":"Củ quả CL","ỚT HIỂM TÚI 50G":"Củ quả CL","ĐẬU BẮP 250GR":"Củ quả CL","BA RỌI RÚT SƯỜN (NGA)":"Thịt Heo Các Loại","NẤM LINH CHI TRẮNG TQ 150GR":"Nấm Các Loại","ỨC GÀ PHI LÊ":"Thịt Gia Cầm Các Loại","ỔI ĐÀI LOAN (KG)":"Trái cây nội CL","XOÀI ĐÀI LOAN (KG)":"Trái cây nội CL","KIM QUẤT (TẮC ĐƯỜNG) HỘP 400G":"Trái cây ngoại CL","CẢI THẢO MINI NK TÚI 400G":"Củ quả CL","NẤM KIM CHÂM THÁI LAN 150GR":"Nấm Các Loại","ĐẬU RỒNG VỈ 200G":"Củ quả CL","ĐẬU BẮP (KG)":"Củ quả CL","CÁNH GIỮA GÀ C.P (Kg)":"Thịt Gia Cầm Các Loại","CẢI BẸ DÚN TÚI 400G":"Rau CL","BÔNG CẢI TRẮNG NK":"Củ quả CL","SẢ CÂY BÓ 200G":"Củ quả CL","RAU RĂM 50GR":"Rau CL","CHUỐI GIÀ NAM MỸ (NẢI-KG)":"Trái cây nội CL","TIÊU XANH (KG)":"Củ quả CL","CHUỐI GIÀ HƯƠNG (KG)":"Trái cây nội CL","ỚT HIỂM GÓI 50GR":"Củ quả CL","SẢ CÂY 200GR":"Củ quả CL","ỨC GÀ PHI LÊ CÓ DA TÚI 1KG":"Thịt Gia Cầm Các Loại","RAU DỀN":"Rau CL","RAU MUỐNG NƯỚC GÓI 500G.":"Rau CL","HÚNG CÂY GÓI 100GR":"Rau CL","HÀNH TÂY TÚI 300GR":"Củ quả CL","Chanh không hạt (kg)":"Củ quả CL","BẮP MỸ":"Củ quả CL","KHOAI LANG NHẬT (KG)":"Củ quả CL","ĐÙI GÀ GÓC TƯ NHẬP KHẨU":"Thịt Gia Cầm Các Loại","RAU MUỐNG HẠT GÓI 400GR":"Rau CL","BẠC HÀ VỈ 200GR":"Củ quả CL","BÍ ĐAO XANH":"Củ quả CL","DƯA LEO BABY VỈ 500GR - ĐP":"Củ quả CL","TỎI TÍM TRUNG QUỐC 200GR":"Rau Củ Dài Ngày","QUÝT GIỐNG ÚC":"Trái cây ngoại CL","BÍ ĐỎ HỒ LÔ TRÁI":"Củ quả CL","BÍ ĐỎ HỒ LÔ (Trái) - ĐP":"Rau Củ Dài Ngày","KHOAI MỠ":"Rau Củ Dài Ngày","COMBO 3 TRÁI BẮP MỸ":"Củ quả CL","GỪNG VN TÚI 100G":"Rau Củ Dài Ngày","KIWI VÀNG HỘP 4 TRÁI":"Trái cây ngoại CL","CHÂN GÀ RÚT XƯƠNG - 250GR":"Thịt Sơ Chế Tẩm Ướp Các Loại","KHOAI TÂY TÚI 200G":"Củ quả CL","CHANH KHÔNG HẠT TÚI 300GR":"Củ quả CL","RAU MỒNG TƠI GÓI 500GR":"Rau CL","TRỨNG GÀ HỘP 10":"Trứng gia cầm các loại","TRỨNG CÚT HỘP 30":"Trứng gia cầm các loại","DƯA HẤU GIỐNG MỸ":"Trái cây nội CL","CÁ NGỪ LÀM SẠCH":"Cá biển","TRỨNG GÀ TA HỘP 6":"Trứng gia cầm các loại","CÁ HE LÀM SẠCH":"Cá nước ngọt","XÀ LÁCH LOLO THUỶ CANH (CÂY)":"Rau CL","HÀNH TÂY TÍM (KG)":"Củ quả CL","ỨC CÁ BA SA":"Thủy Sản Chế Biến","TÁO CHERRY HỘP 500GR":"Trái cây ngoại CL","TÁO DAZZLE TÚI 800G":"Trái cây ngoại CL","THỊT TÔM GIÒN TML SEAFOOD (KG)":"Hải sản","TÁO GALA MINI TÚI 800GR":"Trái cây ngoại CL","HỒNG TÁO (SIZE VIP) HỘP 350GR":"Trái cây ngoại CL","CÁ TRỨNG KHÔNG TRỨNG":"Cá biển","QUÝT NHẬP KHẨU":"Trái cây ngoại CL","CÁ CHIM NƯỚC NGỌT":"Cá nước ngọt","BƠ BOOTH":"Trái cây nội CL","MỰC NÚT LÀM SẠCH":"Hải sản","QUÝT ÚC TÚI 800G":"Trái cây ngoại CL","HỒNG MẬT HỘP 4 TRÁI":"Trái cây ngoại CL","TÁO SWEET":"Trái cây ngoại CL","TÁO HOA HỒNG TÚI 700GR":"Trái cây ngoại CL","LƯỜN CÁ HỒI SALAR KHAY 250GR":"Thủy Sản Chế Biến"};
-  async function screenFreshGroup(g){
+  async function screenFreshGroup(g){ __curSet(screenFreshGroup, arguments);
     stopTimers(); view = 'fresh-group';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Sức khỏe Fresh</button></div>
@@ -966,7 +969,7 @@ a,button,input,select,textarea{font-family:inherit}
     } catch(e) { box.innerHTML = ''; }
   }
 
-  async function screenIndustryHealth(){
+  async function screenIndustryHealth(){ __curSet(screenIndustryHealth, arguments);
     stopTimers();
     view = 'industry-health';
     render(`
@@ -1066,7 +1069,7 @@ a,button,input,select,textarea{font-family:inherit}
     }
   }
 
-  async function screenIndustryGroup(g){
+  async function screenIndustryGroup(g){ __curSet(screenIndustryGroup, arguments);
     stopTimers(); view = 'industry-group';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Sức khỏe ngành hàng</button></div>
@@ -1100,7 +1103,7 @@ a,button,input,select,textarea{font-family:inherit}
     } catch(e) { box.innerHTML = '<p class="empty5">Lỗi tải sản phẩm, thử lại sau.</p>'; }
   }
 
-  function screenLossPicker(){
+  function screenLossPicker(){ __curSet(screenLossPicker, arguments);
     stopTimers(); view = 'loss-pick';
     const card = function(id, ico, title, desc, bg){ return '<div id="'+id+'" class="hc" style="display:flex;align-items:center;gap:14px;cursor:pointer;padding:18px;background:'+bg+'"><div class="hc-av" style="width:56px;height:56px;font-size:28px;background:rgba(255,255,255,.12)">'+ico+'</div><div class="hc-nm"><div class="hc-n" style="font-size:19px">'+title+'</div><div class="hc-s" style="white-space:normal">'+desc+'</div></div><div style="font-size:22px;color:var(--muted)">›</div></div>'; };
     render(`
@@ -1115,7 +1118,7 @@ a,button,input,select,textarea{font-family:inherit}
     document.getElementById('pick-fmcg').onclick = function(){ screenLossHome('fmcg'); };
   }
 
-  async function screenLossHome(category){
+  async function screenLossHome(category){ __curSet(screenLossHome, arguments);
     stopTimers();
     view = 'loss-home';
     const catLabel = category === 'fresh' ? 'Fresh' : 'FMCG';
@@ -1191,7 +1194,7 @@ a,button,input,select,textarea{font-family:inherit}
     });
   }
 
-  function screenLossGroup(category, ind){
+  function screenLossGroup(category, ind){ __curSet(screenLossGroup, arguments);
     stopTimers(); view = 'loss-group';
     const catLabel = category === 'fresh' ? 'Fresh' : 'FMCG';
     const per = window.__lossPeriods || {curD:[], prevD:[]};
@@ -1220,7 +1223,7 @@ a,button,input,select,textarea{font-family:inherit}
     document.getElementById('back').onclick = function(){ screenLossHome(category); };
   }
 
-  function screenLossDayDetail(date, category){
+  function screenLossDayDetail(date, category){ __curSet(screenLossDayDetail, arguments);
     stopTimers();
     view = 'loss-day';
     const catLabel = category === 'fresh' ? 'Fresh' : 'FMCG';
@@ -1245,7 +1248,7 @@ a,button,input,select,textarea{font-family:inherit}
   }
 
   
-  function screenEmployees(){
+  function screenEmployees(){ __curSet(screenEmployees, arguments);
     stopTimers();
     view = 'employees';
     const vnNow = new Date(Date.now()+7*3600*1000);
@@ -1266,7 +1269,7 @@ a,button,input,select,textarea{font-family:inherit}
     loadHoursForMonth(defaultMonth);
   }
 
-  async function screenStock(){
+  async function screenStock(){ __curSet(screenStock, arguments);
     stopTimers(); view = 'stock';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
@@ -1295,7 +1298,7 @@ a,button,input,select,textarea{font-family:inherit}
       + '<div class="sec-title">Tồn âm (' + neg.length + ')</div><div style="padding-bottom:24px;">' + (neg.length ? stRows(neg,true) : '<p class="empty5">Không có sản phẩm tồn âm.</p>') + '</div>';
   }
 
-  async function screenCongViec(){
+  async function screenCongViec(){ __curSet(screenCongViec, arguments);
   stopTimers(); view = 'congviec';
   render(`
     <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
@@ -1326,7 +1329,7 @@ a,button,input,select,textarea{font-family:inherit}
     + '<div class="sec-title">Công việc hằng ngày (POS 939)</div>' + rows + gsd;
 }
 
-async function screenOnlineOrders(){
+async function screenOnlineOrders(){ __curSet(screenOnlineOrders, arguments);
     stopTimers(); view = 'online';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
@@ -1363,7 +1366,7 @@ async function screenOnlineOrders(){
       + '</div>';
   }
 
-  async function screenGifts(mode){
+  async function screenGifts(mode){ __curSet(screenGifts, arguments);
     mode = 'gift';
     stopTimers(); view = 'gifts';
     render(`
@@ -1492,7 +1495,7 @@ async function screenOnlineOrders(){
     return parts[2] + '/' + parts[1];
   }
 
-  async function screenRevenue(){
+  async function screenRevenue(){ __curSet(screenRevenue, arguments);
     stopTimers();
     view = 'revenue';
     render(`
@@ -1767,7 +1770,7 @@ async function screenOnlineOrders(){
     }
   }
 
-  async function screenRevenueDayDetail(date){
+  async function screenRevenueDayDetail(date){ __curSet(screenRevenueDayDetail, arguments);
     stopTimers();
     view = 'revenue-day';
     render(`
@@ -1803,7 +1806,7 @@ async function screenOnlineOrders(){
       '<div class="sec5" style="margin-top:14px;"><span>FMCG</span><span>'+fmtVND(fmcgTotal)+'</span></div>' + fmcgSorted.map(row).join('') + '<div style="height:24px"></div>';
   }
 
-  async function screenTopProducts(date, tab){
+  async function screenTopProducts(date, tab){ __curSet(screenTopProducts, arguments);
     tab = tab || 'all';
     stopTimers();
     view = 'top-products';
@@ -1860,7 +1863,7 @@ async function screenOnlineOrders(){
     wrap.querySelectorAll('#tpTabs [data-t]').forEach(function(b){ b.onclick = function(){ screenTopProducts(date, b.dataset.t); }; });
   }
 
-  function screenVehicleHub(){
+  function screenVehicleHub(){ __curSet(screenVehicleHub, arguments);
     stopTimers();
     view = 'vehicle-hub';
     const saved = getLocal('driver-name');
@@ -1891,7 +1894,7 @@ async function screenOnlineOrders(){
     document.getElementById('go-today-orders-public').onclick = () => screenTodayOrders();
   }
 
-  async function screenDriverSetup(){
+  async function screenDriverSetup(){ __curSet(screenDriverSetup, arguments);
     view = 'driver-setup';
     const saved = getLocal('driver-name');
     render(`
@@ -1919,7 +1922,7 @@ async function screenOnlineOrders(){
     };
   }
 
-  function screenDriverActive(){
+  function screenDriverActive(){ __curSet(screenDriverActive, arguments);
     view = 'driver-active';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
@@ -1962,7 +1965,7 @@ async function screenOnlineOrders(){
     if(!r.ok){ const q = qGet(); q.push({d: d, t: Date.now()}); qSet(q); paintNet('📥 Chưa có mạng: đã lưu đơn trong máy, sẽ tự gửi lại'); setTimeout(() => paintNet(), 4000); }
   }
 
-  function screenDriverActive2(){
+  function screenDriverActive2(){ __curSet(screenDriverActive2, arguments);
     view = 'driver-delivering';
     keepAwake(true);
     if(!deliveryStart) deliveryStart = Date.now();
@@ -2033,7 +2036,7 @@ async function screenOnlineOrders(){
   }
 
   // ---------- ARRIVE: nhap SDT khach, kiem tra trung, chup anh neu can ----------
-  function screenArrive(){
+  function screenArrive(){ __curSet(screenArrive, arguments);
     view = 'arrive';
     const ex = orderExtra || {};
     render(`
@@ -2158,7 +2161,7 @@ async function screenOnlineOrders(){
     };
   }
 
-  function screenCapturePhoto(phone){
+  function screenCapturePhoto(phone){ __curSet(screenCapturePhoto, arguments);
     view = 'capture';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
@@ -2251,7 +2254,7 @@ async function screenOnlineOrders(){
 
   // ---------- MANAGER PIN ----------
   const MANAGER_PIN = '452130';
-  function screenManagerPin(){
+  function screenManagerPin(){ __curSet(screenManagerPin, arguments);
     view = 'manager-pin';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
@@ -2285,7 +2288,7 @@ async function screenOnlineOrders(){
   }
 
   // ---------- MANAGER ----------
-  async function screenManagerInit(){
+  async function screenManagerInit(){ __curSet(screenManagerInit, arguments);
     const r = await apiGet('/api/tracking/store');
     storeConfig = r.ok ? r.data : null;
     if(storeConfig && storeConfig.lat){
@@ -2295,7 +2298,7 @@ async function screenOnlineOrders(){
     }
   }
 
-  function screenStoreSetup(){
+  function screenStoreSetup(){ __curSet(screenStoreSetup, arguments);
     view = 'store-setup';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
@@ -2323,7 +2326,7 @@ async function screenOnlineOrders(){
     };
   }
 
-  async function screenVisitStats(){
+  async function screenVisitStats(){ __curSet(screenVisitStats, arguments);
     stopTimers();
     view = 'visit-stats';
     render(`
@@ -2376,7 +2379,7 @@ async function screenOnlineOrders(){
     `;
   }
 
-  async function screenManagerList(){
+  async function screenManagerList(){ __curSet(screenManagerList, arguments);
     view = 'manager-list';
     render(`
       <div class="topbar">
@@ -2444,7 +2447,7 @@ async function screenOnlineOrders(){
     });
   }
 
-  async function screenTodayOrders(){
+  async function screenTodayOrders(){ __curSet(screenTodayOrders, arguments);
     stopTimers();
     view = 'today-orders';
     const today = new Date();
@@ -2522,7 +2525,7 @@ async function screenOnlineOrders(){
     `;
   }
 
-  function screenManagerSettings(){
+  function screenManagerSettings(){ __curSet(screenManagerSettings, arguments);
     stopTimers();
     view = 'manager-settings';
     render(`
@@ -2549,7 +2552,7 @@ async function screenOnlineOrders(){
   }
 
   // ---------- MANAGER: quan ly khach hang (co quyen xoa) ----------
-async function screenManagerCustomers(){
+async function screenManagerCustomers(){ __curSet(screenManagerCustomers, arguments);
     view = 'manager-customers';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Quay lại</button></div>
@@ -2606,7 +2609,7 @@ async function screenManagerCustomers(){
   }
 
 // ---------- LOOKUP ----------
-  async function screenLookup(){
+  async function screenLookup(){ __curSet(screenLookup, arguments);
     view = 'lookup';
     if(!storeConfig){ const r = await apiGet('/api/tracking/store'); if(r.ok) storeConfig = r.data; }
     render(`
@@ -2777,13 +2780,13 @@ async function screenManagerCustomers(){
       if(b.classList.contains('spin')) return;
       b.classList.add('spin');
       try{ sessionStorage.setItem('bust', String(Date.now())); localStorage.removeItem('kpi-cache'); }catch(e){}
-      setTimeout(function(){ location.reload(); }, 250);
+      if(__cur){ var cc=__cur, y=window.scrollY; __bust=String(Date.now()); Object.keys(__gc).forEach(function(k){ delete __gc[k]; }); Promise.resolve().then(function(){ return cc[0].apply(null, cc[1]); }).catch(function(){}).then(function(){ setTimeout(function(){ b.classList.remove('spin'); window.scrollTo(0,y); },300); }); } else { setTimeout(function(){ location.reload(); }, 250); }
     };
     document.body.appendChild(b);
   })();
   (function(){
     var a = document.createElement('a');
-    a.href = '/man-hinh'; a.textContent = '📹 Camera';
+    a.href = '/man-hinh'; a.textContent = '📹'; a.setAttribute('aria-label','Camera');
     a.style.cssText = 'position:fixed;left:14px;bottom:62px;z-index:50;border-radius:22px;padding:10px 14px;font-size:13px;font-weight:700;background:#2DBE6C;color:#052010;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)';
     document.body.appendChild(a);
   })();
@@ -2792,7 +2795,7 @@ async function screenManagerCustomers(){
     var b = document.createElement('button');
     b.type = 'button'; b.setAttribute('aria-label','Bật thông báo doanh thu');
     b.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:50;border:0;border-radius:22px;padding:10px 14px;font-size:13px;font-weight:700;background:#FFB93B;color:#1A1400;box-shadow:0 2px 10px rgba(0,0,0,.35)';
-    function paint(){ b.textContent = (Notification.permission === 'granted' && localStorage.getItem('push-on')) ? '🔔 Đã bật' : '🔔 Bật thông báo'; }
+    function paint(){ b.textContent = (Notification.permission === 'granted' && localStorage.getItem('push-on')) ? '🔔' : '🔕'; }
     b.onclick = async function(){
       try{
         var perm = await Notification.requestPermission();
@@ -2841,7 +2844,7 @@ if('serviceWorker' in navigator){
       sc.onload = () => resolve(); sc.onerror = () => reject(new Error('leaflet')); document.head.appendChild(sc);
     });
   }
-  async function screenStaffMap(){
+  async function screenStaffMap(){ __curSet(screenStaffMap, arguments);
     view = 'staff-map';
     stopTimers(); if(mapTimer){ clearInterval(mapTimer); mapTimer = null; }
     mapMarkers = {}; mapFitted = false;
@@ -2941,7 +2944,7 @@ if('serviceWorker' in navigator){
   }
   document.addEventListener('visibilitychange', () => { if(!document.hidden) pingPresence(); });
 
-  function screenWelcome(){
+  function screenWelcome(){ __curSet(screenWelcome, arguments);
     view = 'welcome';
     const st0 = getLocal('staff') || {};
     render(`
@@ -3002,7 +3005,7 @@ if('serviceWorker' in navigator){
     };
   }
 
-  function screenNeedLocation(){
+  function screenNeedLocation(){ __curSet(screenNeedLocation, arguments);
     view = 'need-loc';
     render(`
       <div class="screen" style="padding-top:28px;">
@@ -3028,7 +3031,7 @@ if('serviceWorker' in navigator){
     };
   }
 
-  function screenInstall(){
+  function screenInstall(){ __curSet(screenInstall, arguments);
     view = 'install';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
@@ -3070,16 +3073,16 @@ if('serviceWorker' in navigator){
 
 <script>
 (function(){
-  var b=document.createElement('button'); b.id='btn-snap'; b.textContent='📸 Chụp';
-  b.style.cssText='padding:6px 11px;border:0;border-radius:16px;background:#0a84ff;color:#fff;font-weight:700;font-size:12px;line-height:1.2;flex:0 0 auto;';
+  var b=document.createElement('button'); b.id='btn-snap'; b.textContent='📸';
+  b.style.cssText='pointer-events:auto;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:#0a84ff;color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.5);flex:0 0 auto;';
   var bar=document.createElement('div'); bar.id='snapbar';
-  bar.style.cssText='flex:0 0 100%;width:100%;box-sizing:border-box;position:static;display:flex;gap:8px;justify-content:space-between;align-items:center;padding:18px 14px calc(18px + env(safe-area-inset-bottom));';
-  var left=document.createElement('div'); left.style.cssText='display:flex;gap:6px;align-items:center;';
-  document.body.style.flexWrap='wrap'; var st=document.createElement('style'); st.textContent='#app{min-height:calc(100vh - 92px - env(safe-area-inset-bottom))}@supports(height:100dvh){#app{min-height:calc(100dvh - 92px - env(safe-area-inset-bottom))}}'; document.head.appendChild(st); bar.appendChild(left); document.body.appendChild(bar); bar.appendChild(b);
-  function gather(){ document.querySelectorAll('body > a, body > button').forEach(function(el){ if(el===b||el.parentElement===left) return; var t=(el.textContent||''); if(/camera|thông báo|đã bật/i.test(t)){ el.style.cssText+=';position:static!important;margin:0!important;padding:6px 10px!important;font-size:11.5px!important;border-radius:16px!important;flex:0 0 auto!important;box-shadow:none!important;line-height:1.2!important;height:auto!important;width:auto!important;transform:none!important;'; left.appendChild(el); } }); }
+  bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;display:flex;justify-content:space-between;align-items:flex-end;padding:0 12px calc(12px + env(safe-area-inset-bottom));pointer-events:none;';
+  var left=document.createElement('div'); left.style.cssText='display:flex;gap:8px;align-items:center;pointer-events:auto;';
+  document.body.style.flexWrap='wrap'; var st=document.createElement('style'); st.textContent='#app{padding-bottom:72px}'; document.head.appendChild(st); bar.appendChild(left); document.body.appendChild(bar); bar.appendChild(b);
+  function gather(){ document.querySelectorAll('body > a, body > button').forEach(function(el){ if(el===b||el.parentElement===left) return; var t=(el.textContent||''); if((el.getAttribute('href')==='/man-hinh'||/thông báo/i.test(el.getAttribute('aria-label')||''))){ el.style.cssText+=';position:static!important;margin:0!important;padding:0!important;width:42px!important;height:42px!important;border-radius:50%!important;font-size:20px!important;line-height:1!important;display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;box-shadow:0 2px 10px rgba(0,0,0,.5)!important;transform:none!important;flex:0 0 auto!important;'; left.appendChild(el); } }); }
   gather(); setInterval(gather,1000);
   function loadLib(){ return new Promise(function(ok,no){ if(window.html2canvas) return ok(); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
-  function reset(txt){ b.textContent=txt||'📸 Chụp'; b.disabled=false; }
+  function reset(txt){ b.textContent=txt||'📸'; b.disabled=false; }
   function pickBg(){ var l=[document.body,document.documentElement]; for(var i=0;i<l.length;i++){ var c=getComputedStyle(l[i]).backgroundColor; if(c && c!=='rgba(0, 0, 0, 0)' && c!=='transparent') return c; } return '#0b0e14'; }
   function hideFloaters(){ var hid=[]; var sb=document.getElementById('snapbar'); if(sb){ hid.push([sb,sb.style.visibility]); sb.style.visibility='hidden'; } document.querySelectorAll('body *').forEach(function(el){ if(el===b) return; var cs=getComputedStyle(el); if(cs.position==='fixed'){ var r=el.getBoundingClientRect(); if(r.width>0 && r.width<window.innerWidth*0.7 && r.height<110){ hid.push([el,el.style.visibility]); el.style.visibility='hidden'; } } }); return hid; }
   window.__snapCanvas=async function(){
@@ -3091,7 +3094,7 @@ if('serviceWorker' in navigator){
     } finally { hid.forEach(function(h){ h[0].style.visibility=h[1]; }); b.style.visibility=''; }
   };
   b.onclick=async function(){
-    b.textContent='⏳ Đang chụp...'; b.disabled=true;
+    b.textContent='⏳'; b.disabled=true;
     try{
       var cv=await window.__snapCanvas();
       var blob=await new Promise(function(r){ cv.toBlob(r,'image/jpeg',0.8); });
@@ -3101,7 +3104,7 @@ if('serviceWorker' in navigator){
       else { var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
       reset();
     }catch(e){
-      if(e && e.name==='AbortError'){ reset(); } else { reset('⚠️ Lỗi chụp'); setTimeout(function(){ reset(); },2500); }
+      if(e && e.name==='AbortError'){ reset(); } else { reset('⚠️'); setTimeout(function(){ reset(); },2500); }
     }
   };
 })();
