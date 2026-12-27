@@ -524,6 +524,13 @@ app.get('/api/gifts', (req, res) => {
   } catch (e) { res.json({ updated: '', days: [] }); }
 });
 
+app.get('/api/ton-kho', (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-cache');
+    res.type('json').send(fs.readFileSync(path.join(__dirname, 'public', 'ton-kho.json'), 'utf8'));
+  } catch (e) { res.json({ updated: '', items: [], neg: [] }); }
+});
+
 app.get('/api/product888', async (req, res) => {
   try {
     const url = CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=product888_list';
