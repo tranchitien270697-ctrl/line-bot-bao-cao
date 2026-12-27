@@ -3080,10 +3080,10 @@ if('serviceWorker' in navigator){
     try{
       await loadLib();
       var bg=getComputedStyle(document.body).backgroundColor; if(!bg||bg==='rgba(0, 0, 0, 0)') bg='#0d1017';
-      var cv=await html2canvas(document.body,{backgroundColor:bg,scale:Math.min(2,window.devicePixelRatio||1.5),useCORS:true,ignoreElements:function(el){return el.id==='btn-snap';},onclone:function(doc){var w=doc.defaultView;doc.querySelectorAll('body *').forEach(function(el){var cs=w.getComputedStyle(el);if(cs.position==='fixed'||cs.position==='sticky'){var h=el.offsetHeight,wd=el.offsetWidth;if(cs.position==='fixed'&&h<90&&wd<w.innerWidth*0.6){el.style.display='none';}else if(h<w.innerHeight*0.8){el.style.position='relative';el.style.top='auto';el.style.bottom='auto';}}});}});
-      var blob=await new Promise(function(r){ cv.toBlob(r,'image/png'); });
-      var d=new Date(); var name='BHX5152_'+d.toISOString().slice(0,16).replace(/[:T]/g,'-')+'.png';
-      var f=new File([blob],name,{type:'image/png'});
+      var cv=await html2canvas(document.body,{backgroundColor:bg,scale:1.5,useCORS:true,ignoreElements:function(el){return el.id==='btn-snap';},onclone:function(doc){var w=doc.defaultView;doc.querySelectorAll('body *').forEach(function(el){var cs=w.getComputedStyle(el);if(cs.position==='fixed'||cs.position==='sticky'){var h=el.offsetHeight,wd=el.offsetWidth;if(cs.position==='fixed'&&h<90&&wd<w.innerWidth*0.6){el.style.display='none';}else if(h<w.innerHeight*0.8){el.style.position='relative';el.style.top='auto';el.style.bottom='auto';}}});}});
+      var blob=await new Promise(function(r){ cv.toBlob(r,'image/jpeg',0.75); });
+      var d=new Date(); var name='BHX5152_'+d.toISOString().slice(0,16).replace(/[:T]/g,'-')+'.jpg';
+      var f=new File([blob],name,{type:'image/jpeg'});
       if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:'BHX 5152 Kế Sách'}); }
       else { var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
       reset();
