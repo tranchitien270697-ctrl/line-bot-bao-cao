@@ -2363,7 +2363,7 @@
         return `
         <div class="order-card">
           <div class="top"><div class="nm">${esc(String(o.name||'Khách'))}</div><div class="bill">${Number(o.bill)>0?fmtMoney(o.bill):''}</div></div>
-          <div class="meta">📞 ${esc(String(o.phone))}${o.address?'<br>📍 '+esc(String(o.address)):''}<br>🕐 ${esc(String(o.time))}${Number(o.minutes)>0?' · '+o.minutes+' phút':''}${Number(o.km)>0?' · '+o.km+' km':''} · ${esc(String(o.driver||''))}${tags?'<br>'+tags:''}${o.note?'<br>📝 '+esc(String(o.note)):''}</div>
+          <div class="meta">📞 ${esc(String(o.phone))}${o.address?'<br>📍 '+esc(String(o.address)):''}<br>🕐 ${(function(){ const t = new Date(o.time); if(isNaN(t)) return esc(String(o.time)); return String((t.getUTCHours()+7)%24).padStart(2,'0') + ':' + String(t.getUTCMinutes()).padStart(2,'0'); })()}${Number(o.minutes)>0?' · '+o.minutes+' phút':''}${Number(o.km)>0?' · '+o.km+' km':''} · ${esc(String(o.driver||''))}${tags?'<br>'+tags:''}${o.note?'<br>📝 '+esc(String(o.note)):''}</div>
           <a class="map" href="${mapUrl}" target="_blank">🧭 Bản đồ ›</a>
         </div>`;
       }).join('');
