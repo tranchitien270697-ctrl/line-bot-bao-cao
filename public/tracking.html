@@ -2655,6 +2655,29 @@ async function screenManagerCustomers(){
     };
     document.body.appendChild(b);
   })();
+  (function(){
+    if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-label','Bật thông báo doanh thu');
+    b.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:50;border:0;border-radius:22px;padding:10px 14px;font-size:13px;font-weight:700;background:#FFB93B;color:#1A1400;box-shadow:0 2px 10px rgba(0,0,0,.35)';
+    function paint(){ b.textContent = (Notification.permission === 'granted' && localStorage.getItem('push-on')) ? '🔔 Đã bật thông báo' : '🔔 Bật thông báo doanh thu'; }
+    b.onclick = async function(){
+      try{
+        var perm = await Notification.requestPermission();
+        if(perm !== 'granted'){ alert('Anh/chị chưa cho phép thông báo. Vào cài đặt trình duyệt để bật lại.'); return; }
+        var reg = await navigator.serviceWorker.ready;
+        var k = (await (await fetch('/api/push/key')).json()).key;
+        if(!k){ alert('Máy chủ chưa sẵn sàng, thử lại sau.'); return; }
+        var pad = '='.repeat((4 - k.length % 4) % 4), raw = atob((k + pad).replace(/-/g,'+').replace(/_/g,'/')), arr = new Uint8Array(raw.length);
+        for(var i=0;i<raw.length;i++) arr[i] = raw.charCodeAt(i);
+        var sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:arr});
+        await fetch('/api/push/subscribe', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({sub: sub.toJSON()})});
+        try{ localStorage.setItem('push-on','1'); }catch(e){}
+        paint();
+      }catch(e){ alert('Không bật được thông báo: ' + (e && e.message || e)); }
+    };
+    paint(); document.body.appendChild(b);
+  })();
   if('serviceWorker' in navigator){
     navigator.serviceWorker.register('/sw.js').catch(function(){});
     navigator.serviceWorker.addEventListener('message', (e) => {
