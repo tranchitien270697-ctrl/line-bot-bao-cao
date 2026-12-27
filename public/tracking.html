@@ -2684,7 +2684,8 @@ async function screenManagerCustomers(){
     };
     paint(); document.body.appendChild(b);
   })();
-  if('serviceWorker' in navigator){
+  (function(){try{if(window.innerWidth<900)return;var a=document.createElement('a');a.href='/chia-se';a.textContent='\uD83D\uDCFA Chia s\u1EBB camera';a.style.cssText='position:fixed;left:14px;bottom:110px;z-index:9999;background:#2563eb;color:#fff;padding:10px 14px;border-radius:24px;font:600 14px sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.3)';document.body.appendChild(a)}catch(e){}})();
+if('serviceWorker' in navigator){
     navigator.serviceWorker.register('/sw.js').catch(function(){});
     navigator.serviceWorker.addEventListener('message', (e) => {
       if(e.data !== 'updated' || view === 'arrive' || view === 'driver-delivering') return;
