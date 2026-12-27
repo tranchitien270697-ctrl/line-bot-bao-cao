@@ -3111,7 +3111,7 @@ if('serviceWorker' in navigator){
   var sx=0,sy=0,st=0,dragging=false,decided=false,horiz=false;
   function backBtn(){ var l=document.querySelectorAll('.back-btn,#backhome'); for(var i=0;i<l.length;i++){ if(l[i].offsetParent!==null) return l[i]; } return null; }
   function hscroll(el){ while(el && el!==document.body){ var cs=getComputedStyle(el); if((cs.overflowX==='auto'||cs.overflowX==='scroll') && el.scrollWidth>el.clientWidth+4) return true; el=el.parentElement; } return false; }
-  function setX(x,anim){ var s=document.body.style; s.transition=anim?'transform .18s ease-out, opacity .18s':'none'; s.transform=x?'translate3d('+x+'px,0,0)':''; s.opacity=''; }
+  function setX(x,anim){ var s=document.body.style; s.transition=anim?'transform .18s ease-out, opacity .18s':'none'; s.transform=''; s.opacity=''; }
   function resetAll(){ var s=document.body.style; s.transition=''; s.transform=''; s.opacity=''; dragging=false; horiz=false; }
   window.addEventListener('pageshow',resetAll); document.addEventListener('visibilitychange',resetAll); window.addEventListener('blur',resetAll);
   document.addEventListener('touchstart',function(e){
