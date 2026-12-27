@@ -946,7 +946,8 @@ app.post('/api/don-online', (req, res) => {
           const p = pm[o.chungtu]; if (!p) return;
           const id = String(o.chungtu).slice(-6);
           if (p.hengiao !== o.hengiao) msgs.push('Đơn ' + id + ' đổi giờ hẹn giao: ' + hh(p.hengiao) + ' → ' + hh(o.hengiao));
-          if (!p.done && o.done) msgs.push('Đơn ' + id + ' đã hoàn tất/hủy giao');
+          if (/h[uủ]y/i.test(String(o.trangthai || '').normalize('NFC')) && !/h[uủ]y/i.test(String(p.trangthai || '').normalize('NFC'))) msgs.push('🚫 Đơn ' + id + ' bị HỦY (hẹn giao ' + hh(o.hengiao) + ', ' + (o.tien || 0) + 'đ)');
+            else if (!p.done && o.done) { /* hoàn tất bình thường: không báo */ }
           else if (p.trangthai !== o.trangthai) msgs.push('Đơn ' + id + ' đổi trạng thái: ' + (p.trangthai || '?') + ' → ' + (o.trangthai || '?'));
           if (p.thieu !== o.thieu) msgs.push('Đơn ' + id + (o.thieu ? ' bị thiếu hàng' : ' đã đủ hàng'));
         });
