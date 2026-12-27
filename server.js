@@ -370,6 +370,7 @@ app.post('/api/push/subscribe', async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'save failed' }); }
 });
 async function sendRevenuePush(force, customText, customTitle, onlyLast) {
+  { const q = vnNow(); const mins = q.hour * 60 + q.min; if (mins >= 22 * 60 + 30 || mins < 6 * 60) return { sent: 0, note: 'gio yen lang 22h30-6h' }; }
   await vapidReady;
   if (!webpush || !VAPID_PUBLIC || !VAPID_PRIVATE) return { sent: 0, note: 'chua cau hinh VAPID' };
   const now = vnNow();
