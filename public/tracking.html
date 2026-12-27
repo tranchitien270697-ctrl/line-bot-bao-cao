@@ -1260,7 +1260,7 @@ a,button,input,select,textarea{font-family:inherit}
     document.getElementById('back').onclick = screenHome;
     const box = document.getElementById('stockBody');
     let t = null;
-    try { t = await fetch(API + '/ton-kho.json?_=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.json(); }); } catch(e) {}
+    try { t = await fetch(API + '/api/ton-kho', {cache:'no-store'}).then(function(r){ return r.json(); }); } catch(e) {}
     if(!t || !t.items || !t.items.length){ box.innerHTML = '<p class="empty5">Chưa có dữ liệu tồn kho.</p>'; return; }
     const fq = function(v){ return Math.round(v).toLocaleString('vi-VN'); };
     const maxQ = t.items[0].qty || 1;
