@@ -954,7 +954,7 @@ app.post('/api/don-online', (req, res) => {
       }
     } catch (e1) { console.error('don-online diff', e1); }
     fs.writeFileSync(path.join(__dirname, 'public', 'don-online.json'), JSON.stringify({ updated: b.updated || '', label: b.label || '', orders: b.orders }), 'utf8');
-    res.json({ ok: true, n: b.orders.length });
+    __kvSave('don-online', { updated: b.updated || '', label: b.label || '', orders: b.orders }); res.json({ ok: true, n: b.orders.length });
   } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
 });
 
@@ -1002,7 +1002,7 @@ app.post('/api/cong-viec', (req, res) => {
       }
     }
     fs.writeFileSync(__cvFile, JSON.stringify({ date: b.date || today, updated: b.updated || '', label: b.label || '', tasks: b.tasks, gsd: b.gsd || {} }), 'utf8');
-    res.json({ ok: true, n: b.tasks.length });
+    __kvSave('cong-viec', { date: b.date || today, updated: b.updated || '', label: b.label || '', tasks: b.tasks, gsd: b.gsd || {} }); res.json({ ok: true, n: b.tasks.length });
   } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
 });
 // Nhắc việc chưa xong: 11h, 15h, 19h, 21h (giờ VN), mỗi mốc 1 lần/ngày
@@ -1020,3 +1020,29 @@ setInterval(function () {
     sendRevenuePush(true, 'Còn ' + left.length + ' việc chưa xong: ' + left.slice(0, 4).map(function (o) { return o.name + ' (' + o.pct + '%)'; }).join(', '), '⏰ Nhắc công việc trong ngày');
   } catch (e) {}
 }, 60000);
+
+
+function __kvSave(name, data) {
+  try { fetch(CUSTOMER_SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ key: CUSTOMER_SHEET_KEY, action: 'kv_save', name: name, data: data }) }).catch(function () {}); } catch (e) {}
+}
+async function __kvLoad(name) {
+  try {
+    const r = await fetch(CUSTOMER_SHEET_URL + (String(CUSTOMER_SHEET_URL).indexOf('?') >= 0 ? '&' : '?') + 'action=kv_get&key=' + encodeURIComponent(CUSTOMER_SHEET_KEY) + '&name=' + encodeURIComponent(name));
+    return await r.json();
+  } catch (e) { return null; }
+}
+setTimeout(async function () {
+  try {
+    const cv = await __kvLoad('cong-viec');
+    if (cv && Array.isArray(cv.tasks)) {
+      let cur = null; try { cur = JSON.parse(fs.readFileSync(__cvFile, 'utf8')); } catch (e) {}
+      if (!cur || !cur.tasks || String(cv.updated || '') > String(cur.updated || '')) fs.writeFileSync(__cvFile, JSON.stringify(cv), 'utf8');
+    }
+    const dn = await __kvLoad('don-online');
+    if (dn && Array.isArray(dn.orders)) {
+      const f = path.join(__dirname, 'public', 'don-online.json');
+      let cur = null; try { cur = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {}
+      if (!cur || String(dn.updated || '') > String(cur.updated || '')) fs.writeFileSync(f, JSON.stringify(dn), 'utf8');
+    }
+  } catch (e) {}
+}, 3000);
