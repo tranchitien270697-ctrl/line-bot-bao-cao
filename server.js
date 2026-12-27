@@ -554,7 +554,7 @@ setInterval(async () => {
       if (!hengiaoMs) continue;
       const diffMin = (hengiaoMs - now) / 60000;
       const key = today + '_' + o.chungtu;
-      if (diffMin <= 60 && diffMin > -600 && !__donOnlineAlerted[key]) {
+      if (diffMin <= 120 && diffMin > -600 && !__donOnlineAlerted[key]) {
         __donOnlineAlerted[key] = true;
         const vnd = n => Math.round(n).toLocaleString('vi-VN') + 'đ';
         const label = diffMin < 0 ? ('trễ hẹn ' + Math.round(-diffMin) + ' phút') : ('còn ' + Math.round(diffMin) + ' phút tới hẹn giao');
