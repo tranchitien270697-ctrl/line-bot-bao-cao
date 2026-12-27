@@ -139,6 +139,14 @@ app.get('/sw.js', (req, res) => {
 const C = 'bhx-shell-v2';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'BHX 5152', { body: d.body || '', icon: '/icon.svg', badge: '/icon.svg', tag: d.tag || 'doanhthu', renotify: true, data: { url: '/tracking' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { for (const c of cs) { if ('focus' in c) return c.focus(); } return clients.openWindow('/tracking'); }));
+});
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.pathname !== '/tracking') return;
@@ -314,6 +322,60 @@ app.get('/api/visits', async (req, res) => {
     res.status(500).json({ error: 'visit stats fetch failed' });
   }
 });
+
+
+// ---------- THONG BAO DOANH THU (Web Push) ----------
+let webpush = null;
+try { webpush = require('web-push'); } catch (e) { console.error('web-push chua cai'); }
+const VAPID_PUBLIC = process.env.VAPID_PUBLIC || '';
+const VAPID_PRIVATE = process.env.VAPID_PRIVATE || '';
+if (webpush && VAPID_PUBLIC && VAPID_PRIVATE) webpush.setVapidDetails('mailto:tranchitien270697@gmail.com', VAPID_PUBLIC, VAPID_PRIVATE);
+const PUSH_HOURS = [9, 11, 13, 15, 17, 19, 21];
+function vnNow() { const d = new Date(Date.now() + 7 * 3600 * 1000); return { date: d.toISOString().slice(0, 10), hour: d.getUTCHours(), min: d.getUTCMinutes() }; }
+async function pushSubsList() {
+  const r = await fetch(CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=push_sub_list');
+  const j = await r.json(); return Array.isArray(j) ? j : [];
+}
+app.get('/api/push/key', (req, res) => res.json({ key: VAPID_PUBLIC }));
+app.post('/api/push/subscribe', async (req, res) => {
+  try {
+    const sub = req.body && req.body.sub;
+    if (!sub || !sub.endpoint) return res.status(400).json({ error: 'bad sub' });
+    await fetch(CUSTOMER_SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ key: CUSTOMER_SHEET_KEY, action: 'push_sub_save', sub }) });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: 'save failed' }); }
+});
+async function sendRevenuePush(force, customText) {
+  if (!webpush || !VAPID_PUBLIC || !VAPID_PRIVATE) return { sent: 0, note: 'chua cau hinh VAPID' };
+  const now = vnNow();
+  let payload;
+  if (customText) payload = JSON.stringify({ title: 'BHX 5152 Kế Sách', body: String(customText).slice(0, 200), tag: 'test' });
+  else {
+  const bills = await (await fetch(CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=bill_stats')).json();
+  const t = (Array.isArray(bills) ? bills : []).find(b => b.date === now.date);
+  if (!t) return { sent: 0, note: 'chua co so hom nay' };
+  const vnd = n => Math.round(n).toLocaleString('vi-VN') + 'đ';
+  payload = JSON.stringify({ title: 'BHX 5152 Kế Sách · ' + now.hour + 'h', body: 'Doanh thu hôm nay: ' + vnd(t.total) + ' · ' + t.bills + ' bill · TB ' + vnd(t.avg) + '/bill', tag: 'doanhthu' });
+  }
+  const subs = await pushSubsList(); let sent = 0, gone = [];
+  for (const s of subs) {
+    try { await webpush.sendNotification(s, payload); sent++; }
+    catch (e) { if (e.statusCode === 404 || e.statusCode === 410) gone.push(s.endpoint); }
+  }
+  for (const ep of gone) { try { await fetch(CUSTOMER_SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ key: CUSTOMER_SHEET_KEY, action: 'push_sub_delete', endpoint: ep }) }); } catch (e) {} }
+  return { sent, removed: gone.length };
+}
+app.post('/api/push/revenue-now', async (req, res) => {
+  if (!req.body || req.body.key !== CUSTOMER_SHEET_KEY) return res.status(403).json({ error: 'forbidden' });
+  try { res.json(await sendRevenuePush(true, req.body.text)); } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+});
+let __lastPushKey = '';
+setInterval(async () => {
+  const n = vnNow(); const k = n.date + '-' + n.hour;
+  if (n.min > 20 || !PUSH_HOURS.includes(n.hour) || __lastPushKey === k) return;
+  __lastPushKey = k;
+  try { console.log('push doanh thu', k, JSON.stringify(await sendRevenuePush(false))); } catch (e) { console.error('push error', e); }
+}, 60 * 1000);
 
 app.get('/api/bills', async (req, res) => {
   try {
