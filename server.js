@@ -253,7 +253,15 @@ app.post('/api/delivery', async (req, res) => {
   try {
     const body = Object.assign({}, req.body, { key: CUSTOMER_SHEET_KEY, action: 'delivery_log' });
     const r = await fetch(CUSTOMER_SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    res.json(await r.json());
+    const out = await r.json();
+    res.json(out);
+    try {
+      if (out && out.ok && body.driver) {
+        const gio = body.arriveAt || body.time || '';
+        const txt = body.driver + ' đã giao xong đơn lúc ' + gio + (Number(body.minutes) > 0 ? ' (mất ' + Number(body.minutes) + ' phút)' : '');
+        sendRevenuePush(true, txt, '🛵 Giao hàng xong').catch(e => console.error('push giao hang', e));
+      }
+    } catch (e2) {}
   } catch (e) {
     console.error('delivery log error', e);
     res.status(500).json({ error: 'delivery log failed' });
@@ -366,7 +374,7 @@ async function sendRevenuePush(force, customText, customTitle, onlyLast) {
   if (!webpush || !VAPID_PUBLIC || !VAPID_PRIVATE) return { sent: 0, note: 'chua cau hinh VAPID' };
   const now = vnNow();
   let payload;
-  if (customText) payload = JSON.stringify({ title: customTitle || 'BHX 5152 Kế Sách', body: String(customText).slice(0, 200), tag: customTitle ? 'vesinh' : 'test' });
+  if (customText) payload = JSON.stringify({ title: customTitle || 'BHX 5152 Kế Sách', body: String(customText).slice(0, 200), tag: customTitle ? ('t' + Date.now()) : 'test' });
   else {
   const bills = await (await fetch(CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=bill_stats')).json();
   const t = (Array.isArray(bills) ? bills : []).find(b => b.date === now.date);
