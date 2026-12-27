@@ -3090,14 +3090,14 @@ if('serviceWorker' in navigator){
     var hid=hideFloaters(); b.style.visibility='hidden';
     try{
       await new Promise(function(r){ setTimeout(r,80); });
-      return await html2canvas(document.documentElement,{backgroundColor:pickBg(),scale:1.5,useCORS:true,x:window.pageXOffset,y:window.pageYOffset,width:window.innerWidth,height:window.innerHeight,windowWidth:window.innerWidth,windowHeight:window.innerHeight,scrollX:0,scrollY:0});
+      return await html2canvas(document.documentElement,{backgroundColor:pickBg(),scale:2,useCORS:true,x:window.pageXOffset,y:window.pageYOffset,width:window.innerWidth,height:window.innerHeight,windowWidth:window.innerWidth,windowHeight:window.innerHeight,scrollX:0,scrollY:0,onclone:function(d){ var s=d.createElement('style'); s.textContent='*,*::before,*::after{animation:none!important;transition:none!important}#app,#app>*{opacity:1!important;transform:none!important}'; d.head.appendChild(s); }});
     } finally { hid.forEach(function(h){ h[0].style.visibility=h[1]; }); b.style.visibility=''; }
   };
   b.onclick=async function(){
     b.textContent='⏳'; b.disabled=true;
     try{
       var cv=await window.__snapCanvas();
-      var blob=await new Promise(function(r){ cv.toBlob(r,'image/jpeg',0.8); });
+      var blob=await new Promise(function(r){ cv.toBlob(r,'image/jpeg',0.92); });
       var d=new Date(); var name='BHX5152_'+d.toISOString().slice(0,16).replace(/[:T]/g,'-')+'.jpg';
       var f=new File([blob],name,{type:'image/jpeg'});
       if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:'BHX 5152 Kế Sách'}); }
