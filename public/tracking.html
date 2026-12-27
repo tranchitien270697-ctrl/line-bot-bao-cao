@@ -2656,6 +2656,12 @@ async function screenManagerCustomers(){
     document.body.appendChild(b);
   })();
   (function(){
+    var a = document.createElement('a');
+    a.href = '/cameras'; a.textContent = '📹 Camera';
+    a.style.cssText = 'position:fixed;left:14px;bottom:62px;z-index:50;border-radius:22px;padding:10px 14px;font-size:13px;font-weight:700;background:#2DBE6C;color:#052010;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)';
+    document.body.appendChild(a);
+  })();
+  (function(){
     if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
     var b = document.createElement('button');
     b.type = 'button'; b.setAttribute('aria-label','Bật thông báo doanh thu');
