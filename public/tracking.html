@@ -1254,7 +1254,7 @@ a,button,input,select,textarea{font-family:inherit}
     stopTimers(); view = 'stock';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
-      ${pageHead('Tồn kho','Top 20 sản phẩm tồn cao · siêu thị 5152')}
+      ${pageHead('Tồn kho','Tồn cao · tồn âm · siêu thị 5152')}
       <div id="stockBody"><p class="empty5">Đang tải…</p></div>
     `);
     document.getElementById('back').onclick = screenHome;
@@ -1264,12 +1264,18 @@ a,button,input,select,textarea{font-family:inherit}
     if(!t || !t.items || !t.items.length){ box.innerHTML = '<p class="empty5">Chưa có dữ liệu tồn kho.</p>'; return; }
     const fq = function(v){ return Math.round(v).toLocaleString('vi-VN'); };
     const maxQ = t.items[0].qty || 1;
-    const rows = t.items.map(function(p, i){
-      const st = (p.st && p.st !== 'KD bình thường') ? ' · <span style="color:var(--amber);">' + esc(p.st) + '</span>' : '';
-      const way = p.way > 0 ? ' · đang đi đường ' + fq(p.way) : '';
-      return lrow({name:(i+1)+'. '+esc(p.n), val:fq(p.qty)+' '+esc(p.unit||''), sub:'<span style="color:var(--muted);">'+esc(p.ind||'')+'</span>'+st+way, pct:p.qty/maxQ*100, color:'linear-gradient(90deg,#0a84ff,#64d2ff)'});
-    }).join('');
-    box.innerHTML = '<p class="settings-note" style="padding:0 20px 10px;">Cập nhật ' + esc(t.label||'') + ' · cập nhật 2 lần/ngày (7h, 17h) · tổng ' + fq(t.nSku||0) + ' mã hàng</p><div style="padding-bottom:24px;">' + rows + '</div>';
+    function stRows(list, neg){
+      return list.map(function(p, i){
+        const st = (p.st && p.st !== 'KD bình thường') ? ' · <span style="color:var(--amber);">' + esc(p.st) + '</span>' : '';
+        const way = p.way > 0 ? ' · đang đi đường ' + fq(p.way) : '';
+        const sold = p.sold ? '<span style="color:var(--green,#30d158);">Bán hôm nay: ' + esc(p.sold) + '</span>' : '<span style="color:var(--muted);">Chưa bán hôm nay</span>';
+        return lrow({name:(i+1)+'. '+esc(p.n), val:fq(p.qty)+' '+esc(p.unit||''), sub:sold+' · <span style="color:var(--muted);">'+esc(p.ind||'')+'</span>'+st+way, pct:neg?100:p.qty/maxQ*100, color:neg?'linear-gradient(90deg,#ff453a,#ff8a80)':'linear-gradient(90deg,#0a84ff,#64d2ff)'});
+      }).join('');
+    }
+    const neg = t.neg || [];
+    box.innerHTML = '<p class="settings-note" style="padding:0 20px 10px;">Tồn kho cập nhật ' + esc(t.label||'') + ' · số bán tính đến ' + esc(t.soldLabel||'') + ' · cập nhật 2 lần/ngày (7h, 17h) · ' + fq(t.nSku||0) + ' mã hàng</p>'
+      + '<div class="sec-title">Top ' + t.items.length + ' tồn cao</div><div style="padding-bottom:12px;">' + stRows(t.items,false) + '</div>'
+      + '<div class="sec-title">Tồn âm (' + neg.length + ')</div><div style="padding-bottom:24px;">' + (neg.length ? stRows(neg,true) : '<p class="empty5">Không có sản phẩm tồn âm.</p>') + '</div>';
   }
 
   async function screenGifts(mode){
