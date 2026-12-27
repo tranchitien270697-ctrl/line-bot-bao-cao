@@ -361,7 +361,7 @@ app.post('/api/push/subscribe', async (req, res) => {
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: 'save failed' }); }
 });
-async function sendRevenuePush(force, customText, customTitle) {
+async function sendRevenuePush(force, customText, customTitle, onlyLast) {
   await vapidReady;
   if (!webpush || !VAPID_PUBLIC || !VAPID_PRIVATE) return { sent: 0, note: 'chua cau hinh VAPID' };
   const now = vnNow();
@@ -374,7 +374,7 @@ async function sendRevenuePush(force, customText, customTitle) {
   const vnd = n => Math.round(n).toLocaleString('vi-VN') + 'đ';
   payload = JSON.stringify({ title: 'BHX 5152 Kế Sách · ' + now.hour + 'h', body: 'Doanh thu hôm nay: ' + vnd(t.total) + ' · ' + t.bills + ' bill · TB ' + vnd(t.avg) + '/bill', tag: 'doanhthu' });
   }
-  const subs = await pushSubsList(); let sent = 0, gone = [];
+  let subs = await pushSubsList(); if (onlyLast && subs.length) subs = [subs[subs.length - 1]]; let sent = 0, gone = [];
   for (const s of subs) {
     try { await webpush.sendNotification(s, payload); sent++; }
     catch (e) { if (e.statusCode === 404 || e.statusCode === 410) gone.push(s.endpoint); }
@@ -384,7 +384,7 @@ async function sendRevenuePush(force, customText, customTitle) {
 }
 app.post('/api/push/revenue-now', async (req, res) => {
   if (!req.body || req.body.key !== CUSTOMER_SHEET_KEY) return res.status(403).json({ error: 'forbidden' });
-  try { res.json(await sendRevenuePush(true, req.body.text)); } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+  try { res.json(await sendRevenuePush(true, req.body.text, undefined, !!req.body.last)); } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
 });
 // ---------- NHAC VE SINH (lich luu trong Google Sheet tab VeSinh) ----------
 async function vesinhText(period) {
