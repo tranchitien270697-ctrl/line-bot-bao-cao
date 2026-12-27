@@ -61,4 +61,15 @@ async function getSnapshotUrl(deviceId, channelId) {
     return data.url;
 }
 
-module.exports = { getAccessToken: getAccessToken, getSnapshotUrl: getSnapshotUrl };
+async function getLiveUrl(deviceId, channelId) {
+    const token = await getAccessToken();
+    const ch = channelId || '0';
+    let data;
+    try { data = await callImouApi('bindDeviceLive', { deviceId: deviceId, channelId: ch, token: token, streamId: 1 }); }
+    catch (e) { data = await callImouApi('getLiveStreamInfo', { deviceId: deviceId, channelId: ch, token: token, streamId: 1 }); }
+    const list = (data && data.streams) || [];
+    const s = list.find(function (x) { return x && x.hls; }) || {};
+    return s.hls || null;
+}
+
+module.exports = { getAccessToken: getAccessToken, getSnapshotUrl: getSnapshotUrl, getLiveUrl: getLiveUrl };
