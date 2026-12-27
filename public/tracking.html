@@ -3106,5 +3106,33 @@ if('serviceWorker' in navigator){
   };
 })();
 </script>
+<script>
+(function(){
+  var sx=0,sy=0,st=0,dragging=false,decided=false,horiz=false;
+  function backBtn(){ var l=document.querySelectorAll('.back-btn,#backhome'); for(var i=0;i<l.length;i++){ if(l[i].offsetParent!==null) return l[i]; } return null; }
+  function hscroll(el){ while(el && el!==document.body){ var cs=getComputedStyle(el); if((cs.overflowX==='auto'||cs.overflowX==='scroll') && el.scrollWidth>el.clientWidth+4) return true; el=el.parentElement; } return false; }
+  function setX(x,anim){ var s=document.body.style; s.transition=anim?'transform .18s ease-out, opacity .18s':'none'; s.transform=x?'translate3d('+x+'px,0,0)':''; s.opacity=x?String(Math.max(.55,1-x/600)):''; }
+  document.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1){dragging=false;return;}
+    var t=e.target; if(t.closest && t.closest('input,textarea,select,canvas,video,iframe')){dragging=false;return;}
+    if(hscroll(t)||!backBtn()){dragging=false;return;}
+    sx=e.touches[0].clientX; sy=e.touches[0].clientY; st=Date.now(); dragging=true; decided=false; horiz=false;
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!dragging) return;
+    var dx=e.touches[0].clientX-sx, dy=e.touches[0].clientY-sy;
+    if(!decided && (Math.abs(dx)>10||Math.abs(dy)>10)){ decided=true; horiz = dx>0 && Math.abs(dx)>Math.abs(dy)*1.5; if(!horiz) dragging=false; }
+    if(decided && horiz) setX(Math.min(dx*0.8,220),false);
+  },{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(!dragging||!horiz){ dragging=false; return; }
+    dragging=false;
+    var dx=(e.changedTouches[0]||{}).clientX-sx, fast=(Date.now()-st)<350 && dx>50;
+    if(dx>90||fast){ var b=backBtn(); setX(0,true); if(b) setTimeout(function(){ b.click(); window.scrollTo(0,0); },60); }
+    else setX(0,true);
+  },{passive:true});
+  document.addEventListener('touchcancel',function(){ if(dragging&&horiz) setX(0,true); dragging=false; },{passive:true});
+})();
+</script>
 </body>
 </html>
