@@ -346,7 +346,7 @@ async function initVapid() {
   } catch (e) { console.error('vapid init error', e); }
 }
 const vapidReady = initVapid();
-const PUSH_HOURS = [9, 11, 13, 15, 17, 19, 21];
+const PUSH_HOURS = []; // tat gui tu dong theo gio; Claude goi /api/push/revenue-now sau moi lan day doanh thu
 function vnNow() { const d = new Date(Date.now() + 7 * 3600 * 1000); return { date: d.toISOString().slice(0, 10), hour: d.getUTCHours(), min: d.getUTCMinutes() }; }
 async function pushSubsList() {
   const r = await fetch(CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=push_sub_list');
