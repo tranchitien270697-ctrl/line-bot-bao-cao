@@ -1950,7 +1950,7 @@
       paint();
     }
     if(!orderExtra.pay) orderExtra.pay = 'Tiền mặt';
-    chips('payRow', ['Tiền mặt','Chuyển khoản','Đã trả trước'], 'pay');
+    chips('payRow', ['Tiền mặt','CK quản lý','CK cty'], 'pay');
     chips('goodsRow', ['Fresh','FMCG','Cả hai'], 'goods');
     // chip nhap nhanh: chon 1 nut -> gan vao o an; "Khác" -> hien o go
     function pickRow(rowId, opts, inputId, fmt, onChange){
@@ -2345,7 +2345,8 @@
     const wrap = document.getElementById('todayOrdersList');
     const dt = new Date();
     const dstr = dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
-    const dl = await apiGet('/api/delivery/list?date=' + dstr);
+    const dl = await apiGet('/api/delivery/list');
+    if(dl.ok && dl.data && dl.data.rows){ dl.data.rows = dl.data.rows.filter(function(o){ const x = new Date(o.date); return !isNaN(x) && (x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0')) === dstr; }); }
     if(dl.ok && dl.data && dl.data.rows && dl.data.rows.length){
       const rs = dl.data.rows.slice().reverse();
       const totalBill = rs.reduce((a,o)=>a+(Number(o.bill)||0),0);
@@ -2353,7 +2354,8 @@
       const avgMin = withMin.length ? Math.round(withMin.reduce((a,o)=>a+Number(o.minutes),0)/withMin.length) : 0;
       const withKm = rs.filter(o=>Number(o.km)>0);
       const avgKm = withKm.length ? (withKm.reduce((a,o)=>a+Number(o.km),0)/withKm.length).toFixed(1) : '0';
-      const cash = rs.filter(o=>o.pay==='Tiền mặt').reduce((a,o)=>a+(Number(o.bill)||0),0);
+      const sumPay = function(p){ return rs.filter(o=>o.pay===p).reduce((a,o)=>a+(Number(o.bill)||0),0); };
+      const cash = sumPay('Tiền mặt'), ckQl = sumPay('CK quản lý'), ckCty = sumPay('CK cty');
       const card = (t,v)=>'<div style=" background:var(--card,#1c2128); border-radius:12px; padding:10px 12px;"><div class="settings-note" style="margin:0;">'+t+'</div><div style="font-size:18px; font-weight:800; color:var(--text);">'+v+'</div></div>';
       const rowsHtml = rs.map(function(o){
         const mapUrl = 'https://www.google.com/maps?q=' + o.lat + ',' + o.lng;
@@ -2365,7 +2367,7 @@
           <a class="map" href="${mapUrl}" target="_blank">🧭 Bản đồ ›</a>
         </div>`;
       }).join('');
-      wrap.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 20px 14px;">' + card('Số đơn', rs.length) + card('Tổng tiền', fmtMoney(totalBill)) + card('Tiền mặt', fmtMoney(cash)) + card('TB giao', avgMin + ' phút') + card('TB xa', avgKm + ' km') + '</div><div style="padding:0 20px;">' + rowsHtml + '</div>';
+      wrap.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 20px 14px;">' + card('Số đơn', rs.length) + card('Tổng tiền', fmtMoney(totalBill)) + card('Tiền mặt', fmtMoney(cash)) + card('CK quản lý', fmtMoney(ckQl)) + card('CK cty', fmtMoney(ckCty)) + card('TB giao', avgMin + ' phút') + card('TB xa', avgKm + ' km') + '</div><div style="padding:0 20px;">' + rowsHtml + '</div>';
       return;
     }
     const r = await apiGet('/api/tracking/orders/today');
