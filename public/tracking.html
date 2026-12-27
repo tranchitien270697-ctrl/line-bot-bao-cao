@@ -2367,7 +2367,7 @@
           <a class="map" href="${mapUrl}" target="_blank">🧭 Bản đồ ›</a>
         </div>`;
       }).join('');
-      wrap.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 20px 14px;">' + card('Số đơn', rs.length) + card('Tổng tiền', fmtMoney(totalBill)) + card('Tiền mặt', fmtMoney(cash)) + card('CK quản lý', fmtMoney(ckQl)) + card('CK cty', fmtMoney(ckCty)) + card('TB giao', avgMin + ' phút') + card('TB xa', avgKm + ' km') + '</div><div style="padding:0 20px;">' + rowsHtml + '</div>';
+      wrap.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 20px 14px;">' + card('Số đơn', rs.length) + card('Tổng tiền', fmtMoney(totalBill)) + card('Tiền mặt', fmtMoney(cash)) + card('CK quản lý', fmtMoney(ckQl)) + card('CK cty', fmtMoney(ckCty)) + '</div><div style="padding:0 20px;">' + rowsHtml + '</div>';
       return;
     }
     const r = await apiGet('/api/tracking/orders/today');
