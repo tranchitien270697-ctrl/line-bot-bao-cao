@@ -977,3 +977,46 @@ setInterval(() => {
     }
   } catch (e) {}
 }, 20 * 1000);
+
+
+// ===== Công việc ST (POS 939 + 469) =====
+const __cvFile = path.join(__dirname, 'public', 'cong-viec.json');
+function __vnNow() { return new Date(Date.now() + 25200000); }
+app.get('/api/cong-viec', (req, res) => {
+  try { res.json(JSON.parse(fs.readFileSync(__cvFile, 'utf8'))); } catch (e) { res.json({}); }
+});
+app.post('/api/cong-viec', (req, res) => {
+  if (!req.body || req.body.key !== CUSTOMER_SHEET_KEY) return res.status(403).json({ error: 'forbidden' });
+  try {
+    const b = req.body;
+    if (!Array.isArray(b.tasks)) return res.status(400).json({ error: 'bad tasks' });
+    let prev = null;
+    try { prev = JSON.parse(fs.readFileSync(__cvFile, 'utf8')); } catch (e0) {}
+    const today = __vnNow().toISOString().slice(0, 10);
+    if (prev && prev.date === today && b.date === today && Array.isArray(prev.tasks)) {
+      const seen = {};
+      prev.tasks.forEach(function (p) { seen[String(p.id)] = true; });
+      const fresh = b.tasks.filter(function (o) { return !seen[String(o.id)]; });
+      if (fresh.length) {
+        sendRevenuePush(true, fresh.slice(0, 4).map(function (o) { return 'Việc mới: ' + o.name; }).join('\n') + (fresh.length > 4 ? '\n... và ' + (fresh.length - 4) + ' việc nữa' : ''), '📋 Có công việc mới');
+      }
+    }
+    fs.writeFileSync(__cvFile, JSON.stringify({ date: b.date || today, updated: b.updated || '', label: b.label || '', tasks: b.tasks, gsd: b.gsd || {} }), 'utf8');
+    res.json({ ok: true, n: b.tasks.length });
+  } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+});
+// Nhắc việc chưa xong: 11h, 15h, 19h, 21h (giờ VN), mỗi mốc 1 lần/ngày
+const __cvRemind = {};
+setInterval(function () {
+  try {
+    const n = __vnNow(); const day = n.toISOString().slice(0, 10); const h = n.getUTCHours(); const m = n.getUTCMinutes();
+    if ([11, 15, 19, 21].indexOf(h) < 0 || m > 5) return;
+    const k = day + '_' + h; if (__cvRemind[k]) return;
+    const d = JSON.parse(fs.readFileSync(__cvFile, 'utf8'));
+    if (d.date !== day || !Array.isArray(d.tasks)) return;
+    const left = d.tasks.filter(function (o) { return o.pct < 100; });
+    __cvRemind[k] = true;
+    if (!left.length) return;
+    sendRevenuePush(true, 'Còn ' + left.length + ' việc chưa xong: ' + left.slice(0, 4).map(function (o) { return o.name + ' (' + o.pct + '%)'; }).join(', '), '⏰ Nhắc công việc trong ngày');
+  } catch (e) {}
+}, 60000);
