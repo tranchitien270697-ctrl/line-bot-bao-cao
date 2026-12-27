@@ -570,7 +570,7 @@ a,button,input,select,textarea{font-family:inherit}
     archive:'<polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/>'
   };
   function ic(n){ return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n]||'') + '</svg>'; }
-  const ID_ICON = {'go-revenue':'chart','go-industry-health':'trend','go-fresh-health':'leaf','go-loss':'trash','go-attendance':'clock','go-gifts':'box','go-staffmap':'pin','q-today':'box','q-lookup':'search','q-map':'pin','go-today-orders-public':'box','go-lookup':'search','go-manager':'shield'};
+  const ID_ICON = {'go-revenue':'chart','go-industry-health':'trend','go-fresh-health':'leaf','go-loss':'trash','go-attendance':'clock','go-gifts':'box','go-stock':'archive','go-staffmap':'pin','q-today':'box','q-lookup':'search','q-map':'pin','go-today-orders-public':'box','go-lookup':'search','go-manager':'shield'};
   function iconify(){
     Object.keys(ID_ICON).forEach(id => { const el = document.getElementById(id); if(!el) return; const t = el.querySelector('.si, .qi'); if(t && !t.querySelector('svg')) t.innerHTML = ic(ID_ICON[id]); });
     const hi = app.querySelector('.hero-giao .ico'); if(hi && !hi.querySelector('svg')) hi.innerHTML = ic('truck');
@@ -624,6 +624,7 @@ a,button,input,select,textarea{font-family:inherit}
         <div class="sq" id="go-loss"><div class="si r">🗑️</div><div class="sn">Hao hụt</div></div>
         <div class="sq" id="go-attendance"><div class="si p">🕐</div><div class="sn">Giờ công</div></div>
         <div class="sq" id="go-gifts"><div class="si a">🎁</div><div class="sn">Hàng tặng</div></div>
+        <div class="sq" id="go-stock"><div class="si b">📦</div><div class="sn">Tồn kho</div></div>
       </div>
       <div style="height:24px;"></div>
     `);
@@ -642,6 +643,7 @@ a,button,input,select,textarea{font-family:inherit}
       setTimeout(() => { const b = document.getElementById('godeliver'); if(b) b.click(); }, 50);
     };
     document.getElementById('q-today').onclick = () => screenTodayOrders();
+    document.getElementById('go-stock').onclick = () => screenStock();
     document.getElementById('q-lookup').onclick = () => screenLookup();
     document.getElementById('go-revenue').onclick = () => screenRevenue();
     document.getElementById('go-loss').onclick = () => screenLossPicker();
@@ -1246,6 +1248,28 @@ a,button,input,select,textarea{font-family:inherit}
       btn.onclick = function(){ loadHoursForMonth(btn.dataset.month); };
     });
     loadHoursForMonth(defaultMonth);
+  }
+
+  async function screenStock(){
+    stopTimers(); view = 'stock';
+    render(`
+      <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
+      ${pageHead('Tồn kho','Top 20 sản phẩm tồn cao · siêu thị 5152')}
+      <div id="stockBody"><p class="empty5">Đang tải…</p></div>
+    `);
+    document.getElementById('back').onclick = screenHome;
+    const box = document.getElementById('stockBody');
+    let t = null;
+    try { t = await fetch(API + '/ton-kho.json?_=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.json(); }); } catch(e) {}
+    if(!t || !t.items || !t.items.length){ box.innerHTML = '<p class="empty5">Chưa có dữ liệu tồn kho.</p>'; return; }
+    const fq = function(v){ return Math.round(v).toLocaleString('vi-VN'); };
+    const maxQ = t.items[0].qty || 1;
+    const rows = t.items.map(function(p, i){
+      const st = (p.st && p.st !== 'KD bình thường') ? ' · <span style="color:var(--amber);">' + esc(p.st) + '</span>' : '';
+      const way = p.way > 0 ? ' · đang đi đường ' + fq(p.way) : '';
+      return lrow({name:(i+1)+'. '+esc(p.n), val:fq(p.qty)+' '+esc(p.unit||''), sub:'<span style="color:var(--muted);">'+esc(p.ind||'')+'</span>'+st+way, pct:p.qty/maxQ*100, color:'linear-gradient(90deg,#0a84ff,#64d2ff)'});
+    }).join('');
+    box.innerHTML = '<p class="settings-note" style="padding:0 20px 10px;">Cập nhật ' + esc(t.label||'') + ' · cập nhật 2 lần/ngày (7h, 17h) · tổng ' + fq(t.nSku||0) + ' mã hàng</p><div style="padding-bottom:24px;">' + rows + '</div>';
   }
 
   async function screenGifts(mode){
