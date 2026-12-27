@@ -637,7 +637,7 @@ a,button,input,select,textarea{font-family:inherit}
         <div class="sq" id="go-fresh-health"><div class="si g">🥗</div><div class="sn">Fresh</div></div>
         <div class="sq" id="go-loss"><div class="si r">🗑️</div><div class="sn">Hao hụt</div></div>
         <div class="sq" id="go-attendance"><div class="si p">🕐</div><div class="sn">Giờ công</div></div>
-        <div class="sq" id="go-gifts"><div class="si a">🎁</div><div class="sn">Hàng tặng</div></div>
+        <div class="sq" id="go-congviec"><div class="si a">📋</div><div class="sn">Công việc ST</div></div>
         <div class="sq" id="go-stock"><div class="si b">📦</div><div class="sn">Tồn kho</div></div>
         <div class="sq" id="go-online"><div class="si r">🛎️</div><div class="sn">Đơn online</div></div>
       </div>
@@ -665,7 +665,7 @@ a,button,input,select,textarea{font-family:inherit}
     document.getElementById('go-fresh-health').onclick = () => screenFreshHealth();
     document.getElementById('go-industry-health').onclick = () => screenIndustryHealth();
     document.getElementById('go-attendance').onclick = () => screenEmployees();
-    document.getElementById('go-gifts').onclick = () => screenGifts('gift');
+    document.getElementById('go-congviec').onclick = () => screenCongViec();
     document.getElementById('go-online').onclick = () => screenOnlineOrders();
     function paintKpi(rev, bills){
       try {
@@ -1295,7 +1295,38 @@ a,button,input,select,textarea{font-family:inherit}
       + '<div class="sec-title">Tồn âm (' + neg.length + ')</div><div style="padding-bottom:24px;">' + (neg.length ? stRows(neg,true) : '<p class="empty5">Không có sản phẩm tồn âm.</p>') + '</div>';
   }
 
-  async function screenOnlineOrders(){
+  async function screenCongViec(){
+  stopTimers(); view = 'congviec';
+  render(`
+    <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
+    ${pageHead('Công việc ST','Siêu thị 5152 - Kế Sách · POS 939 + 469')}
+    <div id="cvBody"><p class="empty5">Đang tải…</p></div>
+  `);
+  document.getElementById('back').onclick = screenHome;
+  const box = document.getElementById('cvBody');
+  let d = null;
+  try { d = await fetch(API + '/api/cong-viec', {cache:'no-store'}).then(function(r){ return r.json(); }); } catch(e) {}
+  if(!d || !d.tasks || !d.tasks.length){ box.innerHTML = '<p class="empty5">Chưa có dữ liệu công việc hôm nay.</p>'; return; }
+  const E = function(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  const tasks = d.tasks.slice().sort(function(a,b){ return (a.pct>=100?1:0)-(b.pct>=100?1:0) || a.pct-b.pct; });
+  const doneN = tasks.filter(function(x){ return x.pct>=100; }).length;
+  const rows = tasks.map(function(x){
+    const ok = x.pct>=100;
+    const col = ok ? '#30d158' : (x.pct>0 ? '#ff9f0a' : '#ff453a');
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;border-left:4px solid '+col+';border-bottom:1px solid rgba(255,255,255,.06);">'
+      + '<div style="font-size:14px;font-weight:600;">'+E(x.name)+'</div>'
+      + '<div style="font-size:18px;font-weight:800;color:'+col+';white-space:nowrap;">'+(ok?'✓ xong':(x.pct+'%'))+'</div></div>';
+  }).join('');
+  const g = d.gsd || {};
+  const gsd = '<div class="sec-title">Gọn - Sạch - Đẹp (POS 469)</div>'
+    + '<div style="padding:12px 20px 20px;font-size:14px;line-height:1.7;">'
+    + 'Tháng này đã chấm: <b>'+(g.days||0)+'</b> ngày<br>'
+    + 'Hôm nay: <b style="color:'+(g.todayDone?'#30d158':'#ff9f0a')+';">'+(g.todayDone?'đã chấm ✓':'chưa chấm')+'</b></div>';
+  box.innerHTML = '<p class="settings-note" style="padding:0 20px 10px;">Cập nhật '+E(d.label||'')+' · xong '+doneN+'/'+tasks.length+' việc</p>'
+    + '<div class="sec-title">Công việc hằng ngày (POS 939)</div>' + rows + gsd;
+}
+
+async function screenOnlineOrders(){
     stopTimers(); view = 'online';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
