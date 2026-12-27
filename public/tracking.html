@@ -1294,12 +1294,12 @@ a,button,input,select,textarea{font-family:inherit}
   }
 
   async function screenGifts(mode){
-    mode = mode || 'gift';
+    mode = 'gift';
     stopTimers(); view = 'gifts';
     render(`
       <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
       ${pageHead('Hàng tặng','Kiểm soát hàng tặng và giảm giá sâu')}
-      <div class="chiprow" id="giftTabs"><button class="mchip ${mode==='gift'?'on':''}" data-m="gift">Hàng tặng</button><button class="mchip ${mode==='deep'?'on':''}" data-m="deep">Giảm sâu từ 50%</button></div>
+      <div class="chiprow" id="giftTabs"><button class="mchip ${mode==='gift'?'on':''}" data-m="gift">Hàng tặng</button></div>
       <div id="giftBody"><p class="empty5">Đang tải…</p></div>
     `);
     document.getElementById('back').onclick = screenHome;
