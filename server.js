@@ -327,16 +327,32 @@ app.get('/api/visits', async (req, res) => {
 // ---------- THONG BAO DOANH THU (Web Push) ----------
 let webpush = null;
 try { webpush = require('web-push'); } catch (e) { console.error('web-push chua cai'); }
-const VAPID_PUBLIC = process.env.VAPID_PUBLIC || '';
-const VAPID_PRIVATE = process.env.VAPID_PRIVATE || '';
-if (webpush && VAPID_PUBLIC && VAPID_PRIVATE) webpush.setVapidDetails('mailto:tranchitien270697@gmail.com', VAPID_PUBLIC, VAPID_PRIVATE);
+let VAPID_PUBLIC = process.env.VAPID_PUBLIC || '';
+let VAPID_PRIVATE = process.env.VAPID_PRIVATE || '';
+async function initVapid() {
+  try {
+    if (!webpush) return;
+    if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
+      const r = await (await fetch(CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=push_cfg_get')).json();
+      if (r && r.pub && r.priv) { VAPID_PUBLIC = r.pub; VAPID_PRIVATE = r.priv; }
+      else {
+        const k = webpush.generateVAPIDKeys();
+        await fetch(CUSTOMER_SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ key: CUSTOMER_SHEET_KEY, action: 'push_cfg_save', pub: k.publicKey, priv: k.privateKey }) });
+        const r2 = await (await fetch(CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=push_cfg_get')).json();
+        VAPID_PUBLIC = (r2 && r2.pub) || k.publicKey; VAPID_PRIVATE = (r2 && r2.priv) || k.privateKey;
+      }
+    }
+    webpush.setVapidDetails('mailto:tranchitien270697@gmail.com', VAPID_PUBLIC, VAPID_PRIVATE);
+  } catch (e) { console.error('vapid init error', e); }
+}
+const vapidReady = initVapid();
 const PUSH_HOURS = [9, 11, 13, 15, 17, 19, 21];
 function vnNow() { const d = new Date(Date.now() + 7 * 3600 * 1000); return { date: d.toISOString().slice(0, 10), hour: d.getUTCHours(), min: d.getUTCMinutes() }; }
 async function pushSubsList() {
   const r = await fetch(CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=push_sub_list');
   const j = await r.json(); return Array.isArray(j) ? j : [];
 }
-app.get('/api/push/key', (req, res) => res.json({ key: VAPID_PUBLIC }));
+app.get('/api/push/key', async (req, res) => { await vapidReady; res.json({ key: VAPID_PUBLIC }); });
 app.post('/api/push/subscribe', async (req, res) => {
   try {
     const sub = req.body && req.body.sub;
@@ -346,6 +362,7 @@ app.post('/api/push/subscribe', async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'save failed' }); }
 });
 async function sendRevenuePush(force, customText) {
+  await vapidReady;
   if (!webpush || !VAPID_PUBLIC || !VAPID_PRIVATE) return { sent: 0, note: 'chua cau hinh VAPID' };
   const now = vnNow();
   let payload;
