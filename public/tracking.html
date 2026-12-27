@@ -3071,12 +3071,16 @@ if('serviceWorker' in navigator){
 <script>
 (function(){
   var b=document.createElement('button'); b.id='btn-snap'; b.textContent='📸 Chụp';
-  b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99999;padding:12px 16px;border:0;border-radius:24px;background:#0a84ff;color:#fff;font-weight:700;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.5)';
-  document.body.appendChild(b);
+  b.style.cssText='padding:6px 12px;border:0;border-radius:16px;background:#0a84ff;color:#fff;font-weight:700;font-size:12px;line-height:1.2;flex:0 0 auto;';
+  var bar=document.createElement('div'); bar.id='snapbar';
+  bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;display:flex;gap:6px;justify-content:center;align-items:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(11,14,20,.94);border-top:1px solid #222a36;overflow-x:auto;white-space:nowrap;-webkit-transform:translateZ(0);transform:translateZ(0);';
+  document.body.appendChild(bar); document.body.style.paddingBottom='58px'; bar.appendChild(b);
+  function gather(){ document.querySelectorAll('body > a, body > button').forEach(function(el){ if(el===b||el.parentElement===bar) return; var t=(el.textContent||''); if(/camera|thông báo/i.test(t)){ el.style.cssText+=';position:static!important;margin:0!important;padding:6px 10px!important;font-size:11.5px!important;border-radius:16px!important;flex:0 0 auto!important;box-shadow:none!important;line-height:1.2!important;height:auto!important;width:auto!important;transform:none!important;'; bar.insertBefore(el,b); } }); }
+  gather(); setInterval(gather,1000);
   function loadLib(){ return new Promise(function(ok,no){ if(window.html2canvas) return ok(); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
   function reset(txt){ b.textContent=txt||'📸 Chụp'; b.disabled=false; }
   function pickBg(){ var l=[document.body,document.documentElement]; for(var i=0;i<l.length;i++){ var c=getComputedStyle(l[i]).backgroundColor; if(c && c!=='rgba(0, 0, 0, 0)' && c!=='transparent') return c; } return '#0b0e14'; }
-  function hideFloaters(){ var hid=[]; document.querySelectorAll('body *').forEach(function(el){ if(el===b) return; var cs=getComputedStyle(el); if(cs.position==='fixed'){ var r=el.getBoundingClientRect(); if(r.width>0 && r.width<window.innerWidth*0.7 && r.height<110){ hid.push([el,el.style.visibility]); el.style.visibility='hidden'; } } }); return hid; }
+  function hideFloaters(){ var hid=[]; var sb=document.getElementById('snapbar'); if(sb){ hid.push([sb,sb.style.visibility]); sb.style.visibility='hidden'; } document.querySelectorAll('body *').forEach(function(el){ if(el===b) return; var cs=getComputedStyle(el); if(cs.position==='fixed'){ var r=el.getBoundingClientRect(); if(r.width>0 && r.width<window.innerWidth*0.7 && r.height<110){ hid.push([el,el.style.visibility]); el.style.visibility='hidden'; } } }); return hid; }
   window.__snapCanvas=async function(){
     await loadLib();
     var hid=hideFloaters(); b.style.visibility='hidden';
