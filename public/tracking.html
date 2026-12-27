@@ -1981,7 +1981,7 @@ a,button,input,select,textarea{font-family:inherit}
       paint();
     }
     if(!orderExtra.pay) orderExtra.pay = 'Tiền mặt';
-    chips('payRow', ['Tiền mặt','CK quản lý','CK cty'], 'pay');
+    chips('payRow', ['Tiền mặt','CK quản lý'], 'pay');
     chips('goodsRow', ['Fresh','FMCG','Cả hai'], 'goods');
     // chip nhap nhanh: chon 1 nut -> gan vao o an; "Khác" -> hien o go
     function pickRow(rowId, opts, inputId, fmt, onChange){
@@ -2386,7 +2386,7 @@ a,button,input,select,textarea{font-family:inherit}
       const withKm = rs.filter(o=>Number(o.km)>0);
       const avgKm = withKm.length ? (withKm.reduce((a,o)=>a+Number(o.km),0)/withKm.length).toFixed(1) : '0';
       const sumPay = function(p){ return rs.filter(o=>o.pay===p).reduce((a,o)=>a+(Number(o.bill)||0),0); };
-      const cash = sumPay('Tiền mặt'), ckQl = sumPay('CK quản lý'), ckCty = sumPay('CK cty');
+      const cash = sumPay('Tiền mặt'), ckQl = sumPay('CK quản lý');
       const card = (t,v)=>'<div style=" background:var(--card,#1c2128); border-radius:12px; padding:10px 12px;"><div class="settings-note" style="margin:0;">'+t+'</div><div style="font-size:18px; font-weight:800; color:var(--text);">'+v+'</div></div>';
       const rowsHtml = rs.map(function(o){
         const mapUrl = 'https://www.google.com/maps?q=' + o.lat + ',' + o.lng;
@@ -2395,10 +2395,18 @@ a,button,input,select,textarea{font-family:inherit}
         <div class="order-card">
           <div class="top"><div class="nm">${esc(String(o.name||'Khách'))}</div><div class="bill">${Number(o.bill)>0?fmtMoney(o.bill):''}</div></div>
           <div class="meta">📞 ${esc(String(o.phone))}${o.address?'<br>📍 '+esc(String(o.address)):''}<br>🕐 ${(function(){ const t = new Date(o.time); if(isNaN(t)) return esc(String(o.time)); return String((t.getUTCHours()+7)%24).padStart(2,'0') + ':' + String(t.getUTCMinutes()).padStart(2,'0'); })()}${Number(o.minutes)>0?' · '+o.minutes+' phút':''}${Number(o.km)>0?' · '+o.km+' km':''} · ${esc(String(o.driver||''))}${tags?'<br>'+tags:''}${o.note?'<br>📝 '+esc(String(o.note)):''}</div>
+          <div class="ph" data-phone="${esc(String(o.phone))}"></div>
           <a class="map" href="${mapUrl}" target="_blank">🧭 Bản đồ ›</a>
         </div>`;
       }).join('');
-      wrap.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 20px 14px;">' + card('Số đơn', rs.length) + card('Tổng tiền', fmtMoney(totalBill)) + card('Tiền mặt', fmtMoney(cash)) + card('CK quản lý', fmtMoney(ckQl)) + card('CK cty', fmtMoney(ckCty)) + '</div><div style="padding:0 20px;">' + rowsHtml + '</div>';
+      wrap.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 20px 14px;">' + card('Số đơn', rs.length) + card('Tổng tiền', fmtMoney(totalBill)) + card('Tiền mặt', fmtMoney(cash)) + card('CK quản lý', fmtMoney(ckQl)) + '</div><div style="padding:0 20px;">' + rowsHtml + '</div>';
+      wrap.querySelectorAll('.ph').forEach(async function(el){
+        let p = String(el.dataset.phone||'').replace(/\D/g,''); if(p.length === 9) p = '0' + p;
+        try {
+          const c = await fetch(API + '/api/tracking/customer/' + p, {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; });
+          if(c && c.photoUrl){ el.innerHTML = '<a href="' + esc(c.photoUrl) + '" target="_blank"><img src="' + esc(c.photoUrl) + '" loading="lazy" alt="Ảnh nhà khách" style="width:100%; max-height:220px; object-fit:cover; border-radius:10px; margin-top:8px; display:block;"></a>'; }
+        } catch(e) {}
+      });
       return;
     }
     const r = await apiGet('/api/tracking/orders/today');
