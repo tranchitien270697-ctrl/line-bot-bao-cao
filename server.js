@@ -531,6 +531,40 @@ app.get('/api/ton-kho', (req, res) => {
   } catch (e) { res.json({ updated: '', items: [], neg: [] }); }
 });
 
+app.get('/api/don-online', (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-cache');
+    res.type('json').send(fs.readFileSync(path.join(__dirname, 'public', 'don-online.json'), 'utf8'));
+  } catch (e) { res.json({ updated: '', label: '', orders: [] }); }
+});
+
+// ---------- CANH BAO DON ONLINE SAP DEN GIO GIAO (tu dong, kiem tra moi phut) ----------
+let __donOnlineAlerted = {};
+setInterval(async () => {
+  try {
+    const raw = fs.readFileSync(path.join(__dirname, 'public', 'don-online.json'), 'utf8');
+    const data = JSON.parse(raw);
+    const orders = Array.isArray(data.orders) ? data.orders : [];
+    const now = Date.now();
+    const today = vnNow().date;
+    for (const k of Object.keys(__donOnlineAlerted)) { if (!k.startsWith(today + '_')) delete __donOnlineAlerted[k]; }
+    for (const o of orders) {
+      if (o.done || !o.hengiao || !o.chungtu) continue;
+      const hengiaoMs = new Date(o.hengiao).getTime();
+      if (!hengiaoMs) continue;
+      const diffMin = (hengiaoMs - now) / 60000;
+      const key = today + '_' + o.chungtu;
+      if (diffMin <= 60 && diffMin > -600 && !__donOnlineAlerted[key]) {
+        __donOnlineAlerted[key] = true;
+        const vnd = n => Math.round(n).toLocaleString('vi-VN') + 'đ';
+        const label = diffMin < 0 ? ('trễ hẹn ' + Math.round(-diffMin) + ' phút') : ('còn ' + Math.round(diffMin) + ' phút tới hẹn giao');
+        const txt = 'Đơn ' + o.chungtu + ' (' + (o.hinhthuc || '') + ', ' + vnd(o.tien || 0) + ') ' + label + ' - xử lý ngay nha!';
+        sendRevenuePush(true, txt, '⏰ Đơn online sắp đến giờ giao').catch(e => console.error('push don-online', e));
+      }
+    }
+  } catch (e) {}
+}, 60 * 1000);
+
 app.get('/api/product888', async (req, res) => {
   try {
     const url = CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=product888_list';
