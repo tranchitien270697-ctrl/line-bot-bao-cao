@@ -553,9 +553,10 @@ setInterval(async () => {
       const hengiaoMs = new Date(o.hengiao).getTime();
       if (!hengiaoMs) continue;
       const diffMin = (hengiaoMs - now) / 60000;
-      const key = today + '_' + o.chungtu;
-      if (diffMin <= 120 && diffMin > -600 && !__donOnlineAlerted[key]) {
-        __donOnlineAlerted[key] = true;
+      const stage = diffMin < 0 ? 0 : (diffMin <= 30 ? 30 : (diffMin <= 60 ? 60 : (diffMin <= 120 ? 120 : -1)));
+      const key = today + '_' + o.chungtu + '_' + stage;
+      if (stage >= 0 && diffMin > -600 && !__donOnlineAlerted[key]) {
+        for (const s2 of [120, 60, 30, 0]) { if (s2 >= stage) __donOnlineAlerted[today + '_' + o.chungtu + '_' + s2] = true; }
         const vnd = n => Math.round(n).toLocaleString('vi-VN') + 'đ';
         const label = diffMin < 0 ? ('trễ hẹn ' + Math.round(-diffMin) + ' phút') : ('còn ' + Math.round(diffMin) + ' phút tới hẹn giao');
         const txt = 'Đơn ' + o.chungtu + ' (' + (o.hinhthuc || '') + ', ' + vnd(o.tien || 0) + ') ' + label + ' - xử lý ngay nha!';
