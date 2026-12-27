@@ -417,7 +417,7 @@ let __lastVs = {};
 setInterval(async () => {
   const n = vnNow(); let p = null;
   if (n.hour === 8 && n.min >= 30 && n.min <= 50) p = 'sang';
-  else if (n.hour === 18 && n.min <= 20) p = 'chieu';
+  else if (n.hour === 18 && n.min >= 30 && n.min <= 50) p = 'chieu';
   if (!p) return;
   const k = n.date + '-' + p;
   if (__lastVs[k]) return;
