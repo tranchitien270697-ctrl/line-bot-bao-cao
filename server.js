@@ -951,7 +951,7 @@ setInterval(() => {
       if (!o.chungtu || __donSeen.ids.has(o.chungtu)) continue;
       __donSeen.ids.add(o.chungtu);
       const t = o.tao ? new Date(o.tao).getTime() : 0;
-      if (o.done || !t || Date.now() - t > 30 * 60 * 1000) continue;
+      if (o.done || !t || Date.now() - t > 90 * 60000) continue;
       const txt = 'Đơn ' + String(o.chungtu).slice(-6) + ' (' + (o.hinhthuc || '') + ', ' + Math.round(o.tien || 0).toLocaleString('vi-VN') + 'đ) hẹn giao ' + (o.hengiaoLabel || '') + ' - soạn hàng nha!';
       sendRevenuePush(true, txt, '🛒 Có đơn online mới').catch(e => console.error('push don moi', e));
     }
