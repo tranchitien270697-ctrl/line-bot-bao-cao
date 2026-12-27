@@ -1036,13 +1036,13 @@ setTimeout(async function () {
     const cv = await __kvLoad('cong-viec');
     if (cv && Array.isArray(cv.tasks)) {
       let cur = null; try { cur = JSON.parse(fs.readFileSync(__cvFile, 'utf8')); } catch (e) {}
-      if (!cur || !cur.tasks || String(cv.updated || '') > String(cur.updated || '')) fs.writeFileSync(__cvFile, JSON.stringify(cv), 'utf8');
+      if (!cur || !cur.tasks || (Date.parse(cv.updated || '') || 0) > (Date.parse(cur.updated || '') || 0)) fs.writeFileSync(__cvFile, JSON.stringify(cv), 'utf8');
     }
     const dn = await __kvLoad('don-online');
     if (dn && Array.isArray(dn.orders)) {
       const f = path.join(__dirname, 'public', 'don-online.json');
       let cur = null; try { cur = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {}
-      if (!cur || String(dn.updated || '') > String(cur.updated || '')) fs.writeFileSync(f, JSON.stringify(dn), 'utf8');
+      if (!cur || (Date.parse(dn.updated || '') || 0) > (Date.parse(cur.updated || '') || 0)) fs.writeFileSync(f, JSON.stringify(dn), 'utf8');
     }
   } catch (e) {}
 }, 3000);
