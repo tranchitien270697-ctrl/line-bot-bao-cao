@@ -925,3 +925,14 @@ async function handleEvent(event) {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('Server listening on port ' + PORT));
+
+
+app.post('/api/don-online', (req, res) => {
+  if (!req.body || req.body.key !== CUSTOMER_SHEET_KEY) return res.status(403).json({ error: 'forbidden' });
+  try {
+    const b = req.body;
+    if (!Array.isArray(b.orders)) return res.status(400).json({ error: 'bad orders' });
+    fs.writeFileSync(path.join(__dirname, 'public', 'don-online.json'), JSON.stringify({ updated: b.updated || '', label: b.label || '', orders: b.orders }), 'utf8');
+    res.json({ ok: true, n: b.orders.length });
+  } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+});
