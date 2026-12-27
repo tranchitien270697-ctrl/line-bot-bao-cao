@@ -369,13 +369,13 @@ app.post('/api/push/subscribe', async (req, res) => {
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: 'save failed' }); }
 });
-async function sendRevenuePush(force, customText, customTitle, onlyLast) {
+async function sendRevenuePush(force, customText, customTitle, onlyLast, customTag) {
   { const q = vnNow(); const mins = q.hour * 60 + q.min; if (mins >= 22 * 60 + 30 || mins < 6 * 60) return { sent: 0, note: 'gio yen lang 22h30-6h' }; }
   await vapidReady;
   if (!webpush || !VAPID_PUBLIC || !VAPID_PRIVATE) return { sent: 0, note: 'chua cau hinh VAPID' };
   const now = vnNow();
   let payload;
-  if (customText) payload = JSON.stringify({ title: customTitle || 'BHX 5152 Kế Sách', body: String(customText).slice(0, 200), tag: customTitle ? ('t' + Date.now()) : 'test' });
+  if (customText) payload = JSON.stringify({ title: customTitle || 'BHX 5152 Kế Sách', body: String(customText).slice(0, customTag ? 600 : 200), tag: customTag || (customTitle ? ('t' + Date.now()) : 'test') });
   else {
   const bills = await (await fetch(CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=bill_stats')).json();
   const t = (Array.isArray(bills) ? bills : []).find(b => b.date === now.date);
@@ -393,7 +393,7 @@ async function sendRevenuePush(force, customText, customTitle, onlyLast) {
 }
 app.post('/api/push/revenue-now', async (req, res) => {
   if (!req.body || req.body.key !== CUSTOMER_SHEET_KEY) return res.status(403).json({ error: 'forbidden' });
-  try { res.json(await sendRevenuePush(true, req.body.text, undefined, !!req.body.last)); } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+  try { res.json(await sendRevenuePush(true, req.body.text, req.body.title ? String(req.body.title).slice(0, 80) : undefined, !!req.body.last, req.body.title ? 'doanhthu' : undefined)); } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
 });
 // ---------- NHAC VE SINH (lich luu trong Google Sheet tab VeSinh) ----------
 async function vesinhText(period) {
