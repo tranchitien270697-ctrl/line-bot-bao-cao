@@ -3067,5 +3067,31 @@ if('serviceWorker' in navigator){
   boot();
 })();
 </script>
+
+<script>
+(function(){
+  var b=document.createElement('button'); b.id='btn-snap'; b.textContent='📸 Chụp';
+  b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99999;padding:12px 16px;border:0;border-radius:24px;background:#0a84ff;color:#fff;font-weight:700;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.5)';
+  document.body.appendChild(b);
+  function loadLib(){ return new Promise(function(ok,no){ if(window.html2canvas) return ok(); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
+  function reset(txt){ b.textContent=txt||'📸 Chụp'; b.disabled=false; }
+  b.onclick=async function(){
+    b.textContent='⏳ Đang chụp...'; b.disabled=true;
+    try{
+      await loadLib();
+      var bg=getComputedStyle(document.body).backgroundColor; if(!bg||bg==='rgba(0, 0, 0, 0)') bg='#0d1017';
+      var cv=await html2canvas(document.body,{backgroundColor:bg,scale:Math.min(2,window.devicePixelRatio||1.5),useCORS:true,ignoreElements:function(el){return el.id==='btn-snap';}});
+      var blob=await new Promise(function(r){ cv.toBlob(r,'image/png'); });
+      var d=new Date(); var name='BHX5152_'+d.toISOString().slice(0,16).replace(/[:T]/g,'-')+'.png';
+      var f=new File([blob],name,{type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:'BHX 5152 Kế Sách'}); }
+      else { var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
+      reset();
+    }catch(e){
+      if(e && e.name==='AbortError'){ reset(); } else { reset('⚠️ Lỗi chụp'); setTimeout(function(){ reset(); },2500); }
+    }
+  };
+})();
+</script>
 </body>
 </html>
