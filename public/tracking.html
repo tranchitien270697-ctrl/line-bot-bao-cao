@@ -639,6 +639,7 @@ a,button,input,select,textarea{font-family:inherit}
         <div class="sq" id="go-attendance"><div class="si p">🕐</div><div class="sn">Giờ công</div></div>
         <div class="sq" id="go-gifts"><div class="si a">🎁</div><div class="sn">Hàng tặng</div></div>
         <div class="sq" id="go-stock"><div class="si b">📦</div><div class="sn">Tồn kho</div></div>
+        <div class="sq" id="go-online"><div class="si r">🛎️</div><div class="sn">Đơn online</div></div>
       </div>
       <div style="height:24px;"></div>
     `);
@@ -665,6 +666,7 @@ a,button,input,select,textarea{font-family:inherit}
     document.getElementById('go-industry-health').onclick = () => screenIndustryHealth();
     document.getElementById('go-attendance').onclick = () => screenEmployees();
     document.getElementById('go-gifts').onclick = () => screenGifts('gift');
+    document.getElementById('go-online').onclick = () => screenOnlineOrders();
     function paintKpi(rev, bills){
       try {
         if(rev){
@@ -1291,6 +1293,43 @@ a,button,input,select,textarea{font-family:inherit}
       + (t.stale && t.stale.length ? '<div style="margin:6px 20px 12px; padding:12px 14px; border-radius:16px; background:rgba(255,69,58,.12); border:1px solid rgba(255,69,58,.55);"><div style="font-size:15px; font-weight:800; color:#ff6b61;">🔴 CẢNH BÁO: 2 ngày không bán, tồn còn cao</div><div class="settings-note" style="margin:4px 0 8px;">Hôm qua, hôm kia và hôm nay chưa phát sinh bán · tổng ' + fq(t.staleCount||t.stale.length) + ' mã đang tồn · hiện 20 mã tồn cao nhất</div>' + t.stale.map(function(p, i){ const st = (p.st && p.st !== 'KD bình thường') ? ' · <span style="color:var(--amber);">' + esc(p.st) + '</span>' : ''; return '<div style="display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid rgba(255,69,58,.25);"><div style="min-width:0;"><div style="font-size:14px; font-weight:700; color:var(--text);">' + (i+1) + '. ' + esc(p.n) + '</div><div style="font-size:12px; color:var(--muted);">' + esc(p.ind||'') + st + '</div></div><div style="font-size:16px; font-weight:800; color:#ff6b61; white-space:nowrap;">' + fq(p.qty) + ' ' + esc(p.unit||'') + '</div></div>'; }).join('') + '</div>' : '')
       + '<div class="sec-title">Top ' + t.items.length + ' tồn cao</div><div style="padding-bottom:12px;">' + stRows(t.items,false) + '</div>'
       + '<div class="sec-title">Tồn âm (' + neg.length + ')</div><div style="padding-bottom:24px;">' + (neg.length ? stRows(neg,true) : '<p class="empty5">Không có sản phẩm tồn âm.</p>') + '</div>';
+  }
+
+  async function screenOnlineOrders(){
+    stopTimers(); view = 'online';
+    render(`
+      <div class="back-row"><button class="back-btn" id="back">← Trang chủ</button></div>
+      ${pageHead('Đơn online','Đơn cần xử lý · hẹn giao · thiếu hàng')}
+      <div id="onlineBody"><p class="empty5">Đang tải…</p></div>
+    `);
+    document.getElementById('back').onclick = screenHome;
+    const box = document.getElementById('onlineBody');
+    let d = null;
+    try { d = await fetch(API + '/api/don-online', {cache:'no-store'}).then(function(r){ return r.json(); }); } catch(e) {}
+    if(!d || !d.orders || !d.orders.length){ box.innerHTML = '<p class="empty5">Chưa có dữ liệu đơn online.</p>'; return; }
+    const fq = function(v){ return Math.round(v).toLocaleString('vi-VN'); };
+    const now = Date.now();
+    function mins(o){ return (new Date(o.hengiao).getTime() - now) / 60000; }
+    function fmtMin(m){ m = Math.round(Math.abs(m)); if(m >= 60) return Math.floor(m/60)+'g'+String(m%60).padStart(2,'0'); return m+'p'; }
+    function timeTag(o){
+      const m = mins(o);
+      if(m < 0) return '<span class="pill d">trễ '+fmtMin(m)+'</span>';
+      if(m <= 60) return '<span class="pill w">còn '+fmtMin(m)+'</span>';
+      return '<span class="pill n">còn '+fmtMin(m)+'</span>';
+    }
+    const pending = d.orders.filter(function(o){ return !o.done; });
+    const done = d.orders.filter(function(o){ return o.done; });
+    const tre = pending.filter(function(o){ return mins(o) < 0; }).length;
+    const sap = pending.filter(function(o){ const m = mins(o); return m >= 0 && m <= 60; }).length;
+    const thieuCount = done.filter(function(o){ return o.thieu; }).length;
+    box.innerHTML = '<p class="settings-note" style="padding:0 20px 10px;">Cập nhật ' + esc(d.label||'') + '</p>'
+      + hero5('Còn cần xử lý hôm nay', pending.length+' đơn', '<span class="pill '+(tre?'d':'n')+'">'+tre+' trễ hẹn</span><span class="pill '+(sap?'w':'n')+'">'+sap+' sắp tới hẹn</span>')
+      + '<div class="sec-title">Đang chờ xử lý (' + pending.length + ')</div><div style="padding-bottom:12px;">'
+      + (pending.length ? pending.map(function(o){ return lrow({name:esc(o.chungtu)+' · '+esc(o.hinhthuc||''), val:fq(o.tien||0)+'đ', sub:'Hẹn '+esc(o.hengiaoLabel||'')+' · '+timeTag(o)+' · '+esc(o.trangthai||'')}); }).join('') : '<p class="empty5">Không có đơn nào đang chờ.</p>')
+      + '</div>'
+      + '<div class="sec-title">Đã hoàn tất hôm nay (' + done.length + (thieuCount?(' · '+thieuCount+' thiếu hàng'):'') + ')</div><div style="padding-bottom:24px;">'
+      + (done.length ? done.map(function(o){ return lrow({name:esc(o.chungtu)+' · '+esc(o.hinhthuc||''), val:fq(o.tien||0)+'đ', sub:esc(o.trangthai||'')+(o.thieu?' · <span style="color:#ff453a;">Thiếu hàng</span>':'')}); }).join('') : '<p class="empty5">Chưa có đơn hoàn tất.</p>')
+      + '</div>';
   }
 
   async function screenGifts(mode){
