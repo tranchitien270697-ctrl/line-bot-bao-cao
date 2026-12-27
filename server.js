@@ -933,6 +933,26 @@ app.post('/api/don-online', (req, res) => {
   try {
     const b = req.body;
     if (!Array.isArray(b.orders)) return res.status(400).json({ error: 'bad orders' });
+    try {
+      let prev = null;
+      try { prev = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'don-online.json'), 'utf8')); } catch (e0) {}
+      const pt = prev && prev.updated ? Date.parse(prev.updated) : NaN;
+      if (prev && Array.isArray(prev.orders) && !isNaN(pt) && Date.now() - pt < 3 * 3600 * 1000) {
+        const pm = {};
+        prev.orders.forEach(function (p) { pm[p.chungtu] = p; });
+        const hh = function (x) { const d = new Date(new Date(x).getTime() + 25200000); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' ' + String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+        const msgs = [];
+        b.orders.forEach(function (o) {
+          const p = pm[o.chungtu]; if (!p) return;
+          const id = String(o.chungtu).slice(-6);
+          if (p.hengiao !== o.hengiao) msgs.push('Đơn ' + id + ' đổi giờ hẹn giao: ' + hh(p.hengiao) + ' → ' + hh(o.hengiao));
+          if (!p.done && o.done) msgs.push('Đơn ' + id + ' đã hoàn tất/hủy giao');
+          else if (p.trangthai !== o.trangthai) msgs.push('Đơn ' + id + ' đổi trạng thái: ' + (p.trangthai || '?') + ' → ' + (o.trangthai || '?'));
+          if (p.thieu !== o.thieu) msgs.push('Đơn ' + id + (o.thieu ? ' bị thiếu hàng' : ' đã đủ hàng'));
+        });
+        if (msgs.length) sendRevenuePush(true, msgs.slice(0, 4).join('\n') + (msgs.length > 4 ? '\n... và ' + (msgs.length - 4) + ' thay đổi nữa' : ''), '🔔 Đơn online có thay đổi');
+      }
+    } catch (e1) { console.error('don-online diff', e1); }
     fs.writeFileSync(path.join(__dirname, 'public', 'don-online.json'), JSON.stringify({ updated: b.updated || '', label: b.label || '', orders: b.orders }), 'utf8');
     res.json({ ok: true, n: b.orders.length });
   } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
