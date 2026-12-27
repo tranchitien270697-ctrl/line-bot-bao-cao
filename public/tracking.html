@@ -1318,7 +1318,7 @@ a,button,input,select,textarea{font-family:inherit}
       + '<div style="font-size:18px;font-weight:800;color:'+col+';white-space:nowrap;">'+(ok?'✓ xong':(x.pct+'%'))+'</div></div>';
   }).join('');
   const g = d.gsd || {};
-  const gsd = '<div class="sec-title">Gọn - Sạch - Đẹp (POS 469)</div>'
+  const gsd = (g.days==null) ? '' : '<div class="sec-title">Gọn - Sạch - Đẹp (POS 469)</div>'
     + '<div style="padding:12px 20px 20px;font-size:14px;line-height:1.7;">'
     + 'Tháng này đã chấm: <b>'+(g.days||0)+'</b> ngày<br>'
     + 'Hôm nay: <b style="color:'+(g.todayDone?'#30d158':'#ff9f0a')+';">'+(g.todayDone?'đã chấm ✓':'chưa chấm')+'</b></div>';
