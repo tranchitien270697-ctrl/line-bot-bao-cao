@@ -3075,13 +3075,21 @@ if('serviceWorker' in navigator){
   document.body.appendChild(b);
   function loadLib(){ return new Promise(function(ok,no){ if(window.html2canvas) return ok(); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
   function reset(txt){ b.textContent=txt||'📸 Chụp'; b.disabled=false; }
+  function pickBg(){ var l=[document.body,document.documentElement]; for(var i=0;i<l.length;i++){ var c=getComputedStyle(l[i]).backgroundColor; if(c && c!=='rgba(0, 0, 0, 0)' && c!=='transparent') return c; } return '#0b0e14'; }
+  function hideFloaters(){ var hid=[]; document.querySelectorAll('body *').forEach(function(el){ if(el===b) return; var cs=getComputedStyle(el); if(cs.position==='fixed'){ var r=el.getBoundingClientRect(); if(r.width>0 && r.width<window.innerWidth*0.7 && r.height<110){ hid.push([el,el.style.visibility]); el.style.visibility='hidden'; } } }); return hid; }
+  window.__snapCanvas=async function(){
+    await loadLib();
+    var hid=hideFloaters(); b.style.visibility='hidden';
+    try{
+      await new Promise(function(r){ setTimeout(r,80); });
+      return await html2canvas(document.documentElement,{backgroundColor:pickBg(),scale:1.5,useCORS:true,x:window.pageXOffset,y:window.pageYOffset,width:window.innerWidth,height:window.innerHeight,windowWidth:window.innerWidth,windowHeight:window.innerHeight,scrollX:0,scrollY:0});
+    } finally { hid.forEach(function(h){ h[0].style.visibility=h[1]; }); b.style.visibility=''; }
+  };
   b.onclick=async function(){
     b.textContent='⏳ Đang chụp...'; b.disabled=true;
     try{
-      await loadLib();
-      var bg=getComputedStyle(document.body).backgroundColor; if(!bg||bg==='rgba(0, 0, 0, 0)') bg='#0d1017';
-      var cv=await html2canvas(document.body,{backgroundColor:bg,scale:1.5,useCORS:true,ignoreElements:function(el){return el.id==='btn-snap';},onclone:function(doc){var w=doc.defaultView;doc.querySelectorAll('body *').forEach(function(el){var cs=w.getComputedStyle(el);if(cs.position==='fixed'||cs.position==='sticky'){var h=el.offsetHeight,wd=el.offsetWidth;if(cs.position==='fixed'&&h<90&&wd<w.innerWidth*0.6){el.style.display='none';}else if(h<w.innerHeight*0.8){el.style.position='relative';el.style.top='auto';el.style.bottom='auto';}}});}});
-      var blob=await new Promise(function(r){ cv.toBlob(r,'image/jpeg',0.75); });
+      var cv=await window.__snapCanvas();
+      var blob=await new Promise(function(r){ cv.toBlob(r,'image/jpeg',0.8); });
       var d=new Date(); var name='BHX5152_'+d.toISOString().slice(0,16).replace(/[:T]/g,'-')+'.jpg';
       var f=new File([blob],name,{type:'image/jpeg'});
       if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:'BHX 5152 Kế Sách'}); }
