@@ -361,12 +361,12 @@ app.post('/api/push/subscribe', async (req, res) => {
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: 'save failed' }); }
 });
-async function sendRevenuePush(force, customText) {
+async function sendRevenuePush(force, customText, customTitle) {
   await vapidReady;
   if (!webpush || !VAPID_PUBLIC || !VAPID_PRIVATE) return { sent: 0, note: 'chua cau hinh VAPID' };
   const now = vnNow();
   let payload;
-  if (customText) payload = JSON.stringify({ title: 'BHX 5152 Kế Sách', body: String(customText).slice(0, 200), tag: 'test' });
+  if (customText) payload = JSON.stringify({ title: customTitle || 'BHX 5152 Kế Sách', body: String(customText).slice(0, 200), tag: customTitle ? 'vesinh' : 'test' });
   else {
   const bills = await (await fetch(CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=bill_stats')).json();
   const t = (Array.isArray(bills) ? bills : []).find(b => b.date === now.date);
@@ -386,6 +386,36 @@ app.post('/api/push/revenue-now', async (req, res) => {
   if (!req.body || req.body.key !== CUSTOMER_SHEET_KEY) return res.status(403).json({ error: 'forbidden' });
   try { res.json(await sendRevenuePush(true, req.body.text)); } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
 });
+// ---------- NHAC VE SINH (lich luu trong Google Sheet tab VeSinh) ----------
+async function vesinhText(period) {
+  const rows = await (await fetch(CUSTOMER_SHEET_URL + '?key=' + CUSTOMER_SHEET_KEY + '&action=vesinh_get')).json();
+  const dow = new Date(Date.now() + 7 * 3600 * 1000).getUTCDay();
+  const item = (Array.isArray(rows) ? rows : []).find(x => Number(x.dow) === dow);
+  if (!item || !item.text) return null;
+  const nm = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][dow];
+  return nm + ': ' + item.text + (period === 'chieu' ? '. Ai chưa làm nhớ hoàn tất nha!' : '. Mình làm xong trước 9h nha!');
+}
+async function sendVesinh(period, dry) {
+  const text = await vesinhText(period);
+  if (!text) return { sent: 0, note: 'khong co lich hom nay' };
+  if (dry) return { dry: true, text };
+  return await sendRevenuePush(true, text, period === 'chieu' ? '🧹 Nhắc lại vệ sinh hôm nay' : '🧹 Vệ sinh hôm nay');
+}
+app.post('/api/vesinh/send-now', async (req, res) => {
+  if (!req.body || req.body.key !== CUSTOMER_SHEET_KEY) return res.status(403).json({ error: 'forbidden' });
+  try { res.json(await sendVesinh(req.body.period === 'chieu' ? 'chieu' : 'sang', !!req.body.dry)); } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+});
+let __lastVs = {};
+setInterval(async () => {
+  const n = vnNow(); let p = null;
+  if (n.hour === 8 && n.min >= 30 && n.min <= 50) p = 'sang';
+  else if (n.hour === 18 && n.min <= 20) p = 'chieu';
+  if (!p) return;
+  const k = n.date + '-' + p;
+  if (__lastVs[k]) return;
+  __lastVs[k] = true;
+  try { console.log('nhac ve sinh', k, JSON.stringify(await sendVesinh(p, false))); } catch (e) { console.error('vesinh error', e); }
+}, 60 * 1000);
 let __lastPushKey = '';
 setInterval(async () => {
   const n = vnNow(); const k = n.date + '-' + n.hour;
