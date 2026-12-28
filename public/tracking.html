@@ -2795,9 +2795,18 @@ async function screenManagerCustomers(){ __curSet(screenManagerCustomers, argume
     var b = document.createElement('button');
     b.type = 'button'; b.setAttribute('aria-label','Bật thông báo doanh thu');
     b.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:50;border:0;border-radius:22px;padding:10px 14px;font-size:13px;font-weight:700;background:#FFB93B;color:#1A1400;box-shadow:0 2px 10px rgba(0,0,0,.35)';
-    function paint(){ b.textContent = (Notification.permission === 'granted' && localStorage.getItem('push-on')) ? '🔔' : '🔕'; }
+    function isOn(){ try{ return Notification.permission === 'granted' && !!localStorage.getItem('push-on'); }catch(e){ return false; } }
+    function paint(){
+      if(isOn()){ b.textContent = '🔔'; b.setAttribute('aria-label','Thông báo đang bật - chạm để tắt'); }
+      else { b.innerHTML = '<span style="position:relative;display:inline-block;line-height:1">🔔<i style="position:absolute;left:-4px;right:-4px;top:50%;height:3px;margin-top:-1px;background:#D32F2F;border-radius:2px;transform:rotate(-40deg);box-shadow:0 0 0 1.5px #FFB93B"></i></span>'; b.setAttribute('aria-label','Thông báo đang tắt - chạm để bật'); }
+    }
     b.onclick = async function(){
       try{
+        if(isOn()){
+          try{ var r0 = await navigator.serviceWorker.ready; var s0 = await r0.pushManager.getSubscription(); if(s0) await s0.unsubscribe(); }catch(e){}
+          try{ localStorage.removeItem('push-on'); }catch(e){}
+          paint(); return;
+        }
         var perm = await Notification.requestPermission();
         if(perm !== 'granted'){ alert('Anh/chị chưa cho phép thông báo. Vào cài đặt trình duyệt để bật lại.'); return; }
         var reg = await navigator.serviceWorker.ready;
