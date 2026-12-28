@@ -713,7 +713,11 @@ a,button,input,select,textarea{font-family:inherit}
             if(prevBill && prevBill.bills > 0){
               const diffB = todayBill.bills - prevBill.bills;
               const pctB = Math.round(diffB / prevBill.bills * 100);
-              cmpText = ' · <span style="color:' + (diffB >= 0 ? 'var(--green)' : 'var(--red)') + ';">' + (diffB >= 0 ? '+' : '') + pctB + '% hqua</span>';
+              if(diffB >= 0 || vnNow2.getUTCHours() >= 21){
+                cmpText = ' · <span style="color:' + (diffB >= 0 ? 'var(--green)' : 'var(--red)') + ';">' + (diffB >= 0 ? '+' : '') + pctB + '% hqua</span>';
+              } else {
+                cmpText = ' · <span style="color:var(--muted);">đang bán trong ngày</span>';
+              }
             }
             el.innerHTML = todayBill.bills + ' bill · TB ' + fmtVND(todayBill.avg) + cmpText;
           }
