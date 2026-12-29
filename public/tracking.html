@@ -594,9 +594,26 @@ a,button,input,select,textarea{font-family:inherit}
     app.querySelectorAll('.hero-btn, #go-quick, #arrive, #check, #godeliver').forEach(b => { if(b.querySelector('svg')) return; const t = b.textContent.trim(); const m = {'q-now':'bolt','go-quick':'bolt','arrive':'check','check':'check','godeliver':'truck'}[b.id]; if(m){ b.innerHTML = ic(m) + '<span>' + t.replace(/^[^\wÀ-ỹ]+/u,'') + '</span>'; b.style.gap = '10px'; } });
     app.querySelectorAll('.back-btn').forEach(b => { if(b.querySelector('svg')) return; b.innerHTML = ic('back') + '<span>' + b.textContent.replace(/^←\s*/,'') + '</span>'; });
   }
+  var __stampMap = {screenRevenue:['revenue','bills'],screenRevenueDayDetail:['revenue','bills'],screenTopProducts:['revenue'],screenIndustryHealth:['industries'],screenIndustryGroup:['industries'],screenFreshHealth:['nhomhang'],screenFreshGroup:['nhomhang'],screenLossHome:['loss'],screenLossGroup:['loss'],screenLossDayDetail:['loss'],screenEmployees:['hours']};
+  var __stampData = null, __stampAt = 0;
+  function __stampFmt(iso){ try{ var d = new Date(iso); if(isNaN(d)) return ''; var p = function(n){ return String(n).padStart(2,'0'); }; var t = p(d.getHours())+':'+p(d.getMinutes()); var td = new Date(); return (d.toDateString()===td.toDateString()) ? t+' hôm nay' : t+' '+p(d.getDate())+'/'+p(d.getMonth()+1); }catch(e){ return ''; } }
+  async function __paintStamp(){
+    try{
+      var name = __cur && __cur[0] && __cur[0].name; var keys = name && __stampMap[name]; if(!keys) return;
+      if(!__stampData || Date.now()-__stampAt > 60000){ __stampData = await fetch(API + '/api/stamps', {cache:'no-store'}).then(function(r){ return r.json(); }); __stampAt = Date.now(); }
+      if(((__cur && __cur[0] && __cur[0].name) || '') !== name) return;
+      var best = ''; keys.forEach(function(k){ var v = __stampData && __stampData[k]; if(v && v > best) best = v; });
+      if(!best) return;
+      var old = document.getElementById('stampBar'); if(old) old.remove();
+      var el = document.createElement('div'); el.id = 'stampBar'; el.style.cssText = 'font-size:12px;color:var(--muted);margin:2px 20px 8px;';
+      el.textContent = 'Dữ liệu cập nhật lúc ' + __stampFmt(best);
+      var ph = app.querySelector('.ph'); if(ph) ph.insertAdjacentElement('afterend', el); else app.insertBefore(el, app.firstChild);
+    }catch(e){}
+  }
   function render(html){
     app.innerHTML = html;
     try{ iconify(); }catch(e){}
+    try{ __paintStamp(); }catch(e){}
     app.classList.remove('in'); void app.offsetWidth; app.classList.add('in');
     window.scrollTo(0,0);
   }
