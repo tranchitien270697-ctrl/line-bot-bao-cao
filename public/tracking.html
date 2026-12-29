@@ -1345,7 +1345,10 @@ a,button,input,select,textarea{font-family:inherit}
   const gsd = (g.days==null) ? '' : '<div class="sec-title">Gọn - Sạch - Đẹp (POS 469)</div>'
     + '<div style="padding:12px 20px 20px;font-size:14px;line-height:1.7;">'
     + 'Tháng này đã chấm: <b>'+(g.days||0)+'</b> ngày<br>'
-    + 'Hôm nay: <b style="color:'+(g.todayDone?'#30d158':'#ff9f0a')+';">'+(g.todayDone?'đã chấm ✓':'chưa chấm')+'</b></div>';
+    + 'Hôm nay: <b style="color:'+(g.todayDone?'#30d158':'#ff9f0a')+';">'+(g.todayDone?'đã chấm ✓':'chưa chấm')+'</b>'
+    + (g.todayDone && g.total6 ? '<br>Điểm hôm nay: <b style="color:'+(g.score>=g.total6?'#30d158':'#ff9f0a')+';">'+g.score+'/'+g.total6+'</b>'+(g.reviewer?' · người chấm: <b>'+E(g.reviewer)+'</b>':'') : '')
+    + ((g.fails && g.fails.length) ? '<details style="margin-top:6px;"><summary style="cursor:pointer;color:#ff9f0a;font-weight:600;">Chưa đạt '+g.fails.length+' tiêu chí</summary>'+g.fails.map(function(f){ return '<div style="font-size:13px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06);"><span style="opacity:.7;">'+E(f.a||'')+':</span> '+E(f.i||'')+'</div>'; }).join('')+'</details>' : '')
+    + '</div>';
   box.innerHTML = '<p class="settings-note" style="padding:0 20px 10px;">Cập nhật '+E(d.label||'')+' · xong '+doneN+'/'+tasks.length+' việc</p>'
     + '<div class="sec-title">Công việc hằng ngày (POS 939)</div>' + rows + gsd;
 }
