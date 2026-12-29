@@ -1048,3 +1048,31 @@ setTimeout(async function () {
     }
   } catch (e) {}
 }, 3000);
+
+// --- Giờ cập nhật từng báo cáo: server tự phát hiện dữ liệu đổi (3 phút/lần), lưu bản sao vào Google Sheet (KV) ---
+const __stampCrypto = require('crypto');
+let __stamps = {};
+const __stampSrc = { revenue: 'revenue_list', bills: 'bill_stats', loss: 'loss_list', product888: 'product888_list', nhomhang: 'nhomhang_list', industries: 'revenue_industries_list', hours: 'hours_list&month=__M__' };
+async function __stampPoll() {
+  let changed = false;
+  for (const k of Object.keys(__stampSrc)) {
+    try {
+      const url = CUSTOMER_SHEET_URL + (String(CUSTOMER_SHEET_URL).indexOf('?') >= 0 ? '&' : '?') + 'key=' + encodeURIComponent(CUSTOMER_SHEET_KEY) + '&action=' + __stampSrc[k].replace('__M__', vnNow().date.slice(0, 7));
+      const txt = await (await fetch(url)).text();
+      if (!txt || txt.length < 2 || txt.indexOf('"error"') === 0 || txt.indexOf('{"error"') === 0) continue;
+      const h = __stampCrypto.createHash('md5').update(txt).digest('hex');
+      if (!__stamps[k] || __stamps[k].h !== h) { __stamps[k] = { h: h, t: new Date().toISOString() }; changed = true; }
+    } catch (e) {}
+  }
+  if (changed) __kvSave('stamps', __stamps);
+}
+setTimeout(async function () {
+  try { const s = await __kvLoad('stamps'); if (s && typeof s === 'object' && !s.error && !Array.isArray(s)) __stamps = s; } catch (e) {}
+  await __stampPoll();
+  setInterval(__stampPoll, 3 * 60 * 1000);
+}, 8000);
+app.get('/api/stamps', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  const o = {}; Object.keys(__stamps).forEach(function (k) { o[k] = __stamps[k].t; });
+  res.json(o);
+});
