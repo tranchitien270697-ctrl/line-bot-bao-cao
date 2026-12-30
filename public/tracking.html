@@ -2688,16 +2688,19 @@ async function screenManagerCustomers(){ __curSet(screenManagerCustomers, argume
     const wrap = document.getElementById('history');
     const [rc, ...rds] = await Promise.all([
       apiGet('/api/tracking/customers'),
+      apiGet('/api/delivery/list'),
       ...[0,1,2].map(k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k);
         return apiGet('/api/delivery/list?month=' + d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')); })
     ]);
     const map = {};
     (rc.ok && Array.isArray(rc.data) ? rc.data : []).forEach(c => { c.phone = normPhone(c.phone); map[c.phone] = Object.assign({}, c); });
     const rows = [];
-    rds.forEach(r => { if(r.ok && r.data && Array.isArray(r.data.rows)) r.data.rows.forEach(o => rows.push(o)); });
+    const seenId = {};
+    rds.forEach(r => { if(r.ok && r.data && Array.isArray(r.data.rows)) r.data.rows.forEach(o => { const k = o.id || (o.date+'|'+o.time+'|'+o.phone); if(seenId[k]) return; seenId[k] = 1; rows.push(o); }); });
     rows.sort((a,b) => String(a.date||'').localeCompare(String(b.date||'')) || String(a.time||'').localeCompare(String(b.time||'')));
     rows.forEach(o => {
-      const p = normPhone(o.phone); if(!p) return;
+      let p = normPhone(o.phone); if(!p) return;
+      if(p.length === 9) p = '0' + p;
       const c = map[p] || (map[p] = {phone:p});
       if(o.name) c.name = o.name;
       if(o.address) c.address = o.address;
