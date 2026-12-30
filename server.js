@@ -402,7 +402,33 @@ async function vesinhText(period) {
   const item = (Array.isArray(rows) ? rows : []).find(x => Number(x.dow) === dow);
   if (!item || !item.text) return null;
   const nm = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][dow];
-  return nm + ': ' + item.text + (period === 'chieu' ? '. Ai chưa làm nhớ hoàn tất nha!' : '. Mình làm xong trước 9h nha!');
+  return nm + ': ' + vesinhFullNames(String(item.text)) + (period === 'chieu' ? '. Ai chưa làm nhớ hoàn tất nha!' : '. Mình làm xong trước 21h nha!');
+}
+// Doi ten goi (Duy, Dung, Bien...) trong lich ve sinh thanh ho ten day du lay tu STAFF_JSON (khong luu ten vao repo)
+function vesinhFullNames(text) {
+  try {
+    const people = [], seen = {};
+    Object.values(STAFF || {}).forEach(st => {
+      const full = String((st && st.name) || '').trim().replace(/\s+/g, ' ');
+      if (full && !seen[full]) { seen[full] = 1; people.push(full); }
+    });
+    const lastCount = {};
+    people.forEach(f => { const l = f.split(' ').pop().toLowerCase(); lastCount[l] = (lastCount[l] || 0) + 1; });
+    const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const keep = [];
+    people.forEach(full => {
+      const t = full.split(' ');
+      for (let k = t.length; k >= 1; k--) {
+        if (k === 1 && lastCount[t[t.length - 1].toLowerCase()] > 1) break;
+        const suf = t.slice(t.length - k).join(' ');
+        const re = new RegExp('(?<![\\p{L}])' + esc(suf) + '(?![\\p{L}])', 'giu');
+        if (re.test(text)) {
+          text = text.replace(re, () => { keep.push(full); return '\u0001' + (keep.length - 1) + '\u0002'; });
+        }
+      }
+    });
+    return text.replace(/\u0001(\d+)\u0002/g, (m, i) => keep[+i]);
+  } catch (e) { return text; }
 }
 async function sendVesinh(period, dry) {
   const text = await vesinhText(period);
@@ -417,10 +443,9 @@ app.post('/api/vesinh/send-now', async (req, res) => {
 let __lastVs = {};
 setInterval(async () => {
   const n = vnNow(); let p = null;
-  if (n.hour === 8 && n.min >= 30 && n.min <= 50) p = 'sang';
-  else if (n.hour === 18 && n.min >= 30 && n.min <= 50) p = 'chieu';
+  if (n.min <= 25) { if (n.hour === 9) p = 'sang'; else if (n.hour === 15 || n.hour === 19) p = 'chieu'; }
   if (!p) return;
-  const k = n.date + '-' + p;
+  const k = n.date + '-' + n.hour + '-' + p;
   if (__lastVs[k]) return;
   __lastVs[k] = true;
   try { console.log('nhac ve sinh', k, JSON.stringify(await sendVesinh(p, false))); } catch (e) { console.error('vesinh error', e); }
