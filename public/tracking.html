@@ -2729,7 +2729,7 @@ async function screenManagerCustomers(){ __curSet(screenManagerCustomers, argume
         <div class="vehicle-row ok" data-i="${i}" style="margin-bottom:8px;">
           <div class="bar"></div>
           <div class="body">
-            <div class="who"><div class="nm" style="font-size:18px;">${esc(c.name || 'Khách')} · ${esc(c.phone)}</div><div class="upd">${esc(c.address || '')}</div></div>
+            <div class="who"><div class="nm" style="font-size:18px; white-space:normal; overflow:visible; word-break:break-word;">${esc(c.name || 'Khách')}</div><div class="nm" style="font-size:17px; color:var(--amber); white-space:nowrap; overflow:visible;">📞 ${esc(c.phone)}</div><div class="upd">${esc(c.address || '')}</div></div>
             <div class="metrics"><div class="d num">${c.dist != null ? c.dist.toFixed(1) + ' km' : ''}</div></div>
           </div>
         </div>`).join('');
