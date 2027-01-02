@@ -700,10 +700,11 @@ a,button,input,select,textarea{font-family:inherit}
           const elMonth = document.getElementById('statMonth');
           if(elToday) elToday.textContent = todayRec ? fmtVND(todayRec.total) : 'Chưa có';
           if(elMonth) elMonth.textContent = fmtVND(monthTotal);
-          const yearTotal = rev.reduce(function(s,d){ return s + Number(d.total||0); }, 0);
-          const YEAR_TARGET = 36123000000;
+          const yr = todayStr.slice(0,4);
+          const yearTotal = rev.filter(function(d){ return d.date.slice(0,4) === yr; }).reduce(function(s,d){ return s + Number(d.total||0); }, 0);
+          const YEAR_TARGET = yr === '2027' ? 50000000000 : 41020000000;
           const elYear = document.getElementById('statYear');
-          if(elYear) elYear.textContent = '🎯 Năm 2026: ' + (yearTotal / 1e9).toFixed(1) + ' tỷ — ' + (yearTotal / YEAR_TARGET * 100).toFixed(1) + '%';
+          if(elYear) elYear.textContent = '🎯 Năm ' + yr + ': ' + (yearTotal / 1e9).toFixed(1) + ' tỷ — ' + (yearTotal / YEAR_TARGET * 100).toFixed(1) + '%';
           const vnT = new Date(Date.now()+7*3600*1000); const tdy = vnT.toISOString().slice(0,10);
           const dim = new Date(vnT.getUTCFullYear(), vnT.getUTCMonth()+1, 0).getDate();
           const done = rev.filter(function(d){ return d.date.slice(0,7)===monthStr && d.date!==tdy; });
